@@ -155,11 +155,11 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
   const getStatusTextStyle = (status: OrderStatus) => {
     switch (status) {
       case 'Menunggu':
-        return 'text-[#755057] font-medium';
+        return 'text-[#664848] font-medium';
       case 'Diproses':
-        return 'text-[#5C1624] font-semibold';
+        return 'text-[#B81B18] font-semibold';
       case 'Siap Saji':
-        return 'text-[#8F6314] font-semibold';
+        return 'text-[#B81B18] font-semibold';
       case 'Selesai':
         return 'text-[#15803D] font-semibold';
     }
@@ -169,14 +169,14 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#8F6314] mb-1">
+          <p className="text-xs font-medium text-[#B81B18] mb-1">
             {isBos ? 'Bos · Mengelola Data Pemesanan' : 'Kasir · Data & Status Pemesanan'}
           </p>
-          <h2 className="font-display text-2xl font-semibold text-[#2B0A11]">
+          <h2 className="font-display text-2xl font-semibold text-[#1C0A0A]">
             {isBos ? 'Kelola Data Pemesanan' : 'Daftar Data Pemesanan'}
           </h2>
           {!isBos && (
-            <p className="text-xs text-[#755057] mt-1">
+            <p className="text-xs text-[#664848] mt-1">
               Pantau pesanan masuk dan perbarui status penyajian pelanggan. Perubahan rincian item
               atau penghapusan pesanan dikelola oleh Bos.
             </p>
@@ -184,7 +184,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center p-1 bg-[#F3ECE1] border border-[#E6DDD0] rounded-lg">
+          <div className="flex flex-wrap items-center p-1 bg-[#F5ECEA] border border-[#EBDAD6] rounded-lg">
             {(['Semua', ...STATUS_OPTIONS] as const).map((st) => (
               <button
                 key={st}
@@ -192,8 +192,8 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                 onClick={() => setStatusFilter(st)}
                 className={`min-h-9 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   statusFilter === st
-                    ? 'bg-[#5C1624] text-[#FAF6F0]'
-                    : 'text-[#755057] hover:text-[#2B0A11] hover:bg-[#E6DDD0]/60'
+                    ? 'bg-[#B81B18] text-[#FBF8F6]'
+                    : 'text-[#664848] hover:text-[#1C0A0A] hover:bg-[#EBDAD6]/60'
                 }`}
               >
                 {st}
@@ -204,7 +204,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
           <div className="relative">
             <Search
               aria-hidden="true"
-              className="w-4 h-4 text-[#755057] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#664848] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             />
             <input
               type="text"
@@ -212,7 +212,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari kode atau pelanggan..."
-              className="min-h-11 pl-9 pr-3 py-2 w-56 rounded-lg bg-white border border-[#D6C8B4] text-xs text-[#2B0A11] placeholder:text-[#755057]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F6314] focus:border-[#5C1624]"
+              className="min-h-11 pl-9 pr-3 py-2 w-56 rounded-lg bg-white border border-[#DFC4BE] text-xs text-[#1C0A0A] placeholder:text-[#664848]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B81B18] focus:border-[#B81B18]"
             />
           </div>
         </div>
@@ -236,10 +236,10 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
       )}
 
       {/* Orders Table */}
-      <div className="bg-white border border-[#E6DDD0] rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EBDAD6] rounded-xl overflow-hidden">
         {filteredOrders.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="text-sm font-semibold text-[#2B0A11]">
+            <p className="text-sm font-semibold text-[#1C0A0A]">
               Tidak ada data pemesanan yang sesuai filter
             </p>
             <button
@@ -248,7 +248,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                 setStatusFilter('Semua');
                 setSearchQuery('');
               }}
-              className="mt-2 text-xs font-semibold text-[#5C1624] hover:underline cursor-pointer"
+              className="mt-2 text-xs font-semibold text-[#B81B18] hover:underline cursor-pointer"
             >
               Tampilkan Semua Pesanan
             </button>
@@ -257,7 +257,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E6DDD0] bg-[#FAF6F0] text-[11px] font-semibold text-[#755057]">
+                <tr className="border-b border-[#EBDAD6] bg-[#FBF8F6] text-[11px] font-semibold text-[#664848]">
                   <th className="py-3.5 px-5">Kode &amp; Waktu</th>
                   <th className="py-3.5 px-4">Pelanggan</th>
                   <th className="py-3.5 px-4">Rincian Item</th>
@@ -266,38 +266,38 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                   <th className="py-3.5 px-5 text-right">{isBos ? 'Kelola' : 'Detail'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6DDD0] text-sm">
+              <tbody className="divide-y divide-[#EBDAD6] text-sm">
                 {filteredOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-[#FAF6F0]/60 transition-colors align-top">
+                  <tr key={ord.id} className="hover:bg-[#FBF8F6]/60 transition-colors align-top">
                     <td className="py-4 px-5 whitespace-nowrap">
-                      <p className="font-mono-num text-xs font-semibold text-[#5C1624]">
+                      <p className="font-mono-num text-xs font-semibold text-[#B81B18]">
                         {ord.kodePesanan}
                       </p>
-                      <p className="font-mono-num text-xs text-[#755057] mt-0.5">
+                      <p className="font-mono-num text-xs text-[#664848] mt-0.5">
                         {formatDateIndo(ord.tanggal)} · {ord.waktu}
                       </p>
                     </td>
 
                     <td className="py-4 px-4">
-                      <p className="font-semibold text-[#2B0A11]">{ord.namaPelanggan}</p>
-                      <p className="text-xs text-[#755057] mt-0.5">
+                      <p className="font-semibold text-[#1C0A0A]">{ord.namaPelanggan}</p>
+                      <p className="text-xs text-[#664848] mt-0.5">
                         {ord.nomorMeja && ord.nomorMeja !== '-'
                           ? `${ord.nomorMeja} · ${ord.metodePembayaran}`
                           : ord.metodePembayaran}
                       </p>
                       {ord.catatan && ord.catatan !== '-' && (
-                        <p className="text-xs text-[#8F6314] mt-1">
+                        <p className="text-xs text-[#B81B18] mt-1">
                           Catatan: {ord.catatan}
                         </p>
                       )}
                     </td>
 
                     <td className="py-4 px-4 min-w-[220px]">
-                      <ul className="space-y-1 text-xs text-[#2B0A11]">
+                      <ul className="space-y-1 text-xs text-[#1C0A0A]">
                         {ord.items.map((it) => (
                           <li key={it.menuId} className="flex items-center justify-between gap-3">
                             <span>{it.nama}</span>
-                            <span className="font-mono-num text-[#755057] shrink-0">
+                            <span className="font-mono-num text-[#664848] shrink-0">
                               {it.qty}×
                             </span>
                           </li>
@@ -316,12 +316,12 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                             `Status ${ord.kodePesanan} diperbarui ke ${nextStatus}`
                           );
                         }}
-                        className={`min-h-9 px-2.5 py-1.5 rounded-lg border border-[#D6C8B4] hover:border-[#8F6314] bg-[#FAF6F0] text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F6314] focus:border-[#5C1624] ${getStatusTextStyle(
+                        className={`min-h-9 px-2.5 py-1.5 rounded-lg border border-[#DFC4BE] hover:border-[#B81B18] bg-[#FBF8F6] text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B81B18] focus:border-[#B81B18] ${getStatusTextStyle(
                           ord.status
                         )}`}
                       >
                         {STATUS_OPTIONS.map((st) => (
-                          <option key={st} value={st} className="text-[#2B0A11]">
+                          <option key={st} value={st} className="text-[#1C0A0A]">
                             {st}
                           </option>
                         ))}
@@ -329,11 +329,11 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                     </td>
 
                     <td className="py-4 px-4 text-right whitespace-nowrap">
-                      <p className="font-mono-num font-semibold text-[#2B0A11]">
+                      <p className="font-mono-num font-semibold text-[#1C0A0A]">
                         {formatRupiah(ord.totalHarga)}
                       </p>
                       {isBos && (
-                        <p className="font-mono-num text-[11px] text-[#755057] mt-0.5">
+                        <p className="font-mono-num text-[11px] text-[#664848] mt-0.5">
                           HPP {formatRupiah(ord.totalHpp)}
                         </p>
                       )}
@@ -346,7 +346,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                             type="button"
                             onClick={() => openEditModal(ord)}
                             aria-label={`Ubah pesanan ${ord.kodePesanan}`}
-                            className="p-2 rounded-lg border border-[#E6DDD0] hover:border-[#8F6314] text-[#5C1624] hover:bg-[#FAF6F0] transition-colors cursor-pointer"
+                            className="p-2 rounded-lg border border-[#EBDAD6] hover:border-[#B81B18] text-[#B81B18] hover:bg-[#FBF8F6] transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -354,7 +354,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                             type="button"
                             onClick={() => setDeletingOrder(ord)}
                             aria-label={`Hapus pesanan ${ord.kodePesanan}`}
-                            className="p-2 rounded-lg border border-[#E6DDD0] hover:border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FDF2F2] transition-colors cursor-pointer"
+                            className="p-2 rounded-lg border border-[#EBDAD6] hover:border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FDF2F2] transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -363,7 +363,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setViewingOrder(ord)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E6DDD0] hover:border-[#8F6314] text-xs font-semibold text-[#5C1624] hover:bg-[#FAF6F0] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EBDAD6] hover:border-[#B81B18] text-xs font-semibold text-[#B81B18] hover:bg-[#FBF8F6] cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Lihat</span>
@@ -383,15 +383,15 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="detail-order-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B0A11]/55 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]"
         >
-          <div className="bg-white border border-[#E6DDD0] rounded-xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 bg-[#47101B] text-[#FAF6F0] flex items-center justify-between">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
               <div>
                 <h3 id="detail-order-title" className="font-display text-lg font-semibold">
                   Detail Pesanan · {viewingOrder.kodePesanan}
                 </h3>
-                <p className="text-xs text-[#DEC078]">
+                <p className="text-xs text-[#F5D5D3]">
                   {formatDateIndo(viewingOrder.tanggal)} · {viewingOrder.waktu} WIB
                 </p>
               </div>
@@ -399,28 +399,28 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                 type="button"
                 onClick={() => setViewingOrder(null)}
                 aria-label="Tutup detail pesanan"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-md text-[#E6DDD0] hover:text-white hover:bg-[#5C1624] cursor-pointer"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-md text-[#EBDAD6] hover:text-white hover:bg-[#B81B18] cursor-pointer"
               >
                 <X aria-hidden="true" className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-lg bg-[#FAF6F0] border border-[#E6DDD0]">
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-lg bg-[#FBF8F6] border border-[#EBDAD6]">
                 <div>
-                  <p className="text-[#755057]">Pelanggan</p>
-                  <p className="font-semibold text-[#2B0A11] mt-0.5">
+                  <p className="text-[#664848]">Pelanggan</p>
+                  <p className="font-semibold text-[#1C0A0A] mt-0.5">
                     {viewingOrder.namaPelanggan}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[#755057]">Metode Pembayaran</p>
-                  <p className="font-semibold text-[#5C1624] mt-0.5">
+                  <p className="text-[#664848]">Metode Pembayaran</p>
+                  <p className="font-semibold text-[#B81B18] mt-0.5">
                     {viewingOrder.metodePembayaran}
                   </p>
                 </div>
                 <div>
-                  <label htmlFor="detail-order-status" className="block text-[#755057]">
+                  <label htmlFor="detail-order-status" className="block text-[#664848]">
                     Status Pesanan
                   </label>
                   <select
@@ -434,37 +434,37 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                         `Status ${viewingOrder.kodePesanan} diperbarui ke ${nextStatus}`
                       );
                     }}
-                    className={`mt-1 min-h-9 w-full px-2.5 py-1.5 rounded-lg border border-[#D6C8B4] bg-white text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8F6314] ${getStatusTextStyle(
+                    className={`mt-1 min-h-9 w-full px-2.5 py-1.5 rounded-lg border border-[#DFC4BE] bg-white text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B81B18] ${getStatusTextStyle(
                       viewingOrder.status
                     )}`}
                   >
                     {STATUS_OPTIONS.map((st) => (
-                      <option key={st} value={st} className="text-[#2B0A11]">
+                      <option key={st} value={st} className="text-[#1C0A0A]">
                         {st}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <p className="text-[#755057]">Dicatat Oleh</p>
-                  <p className="font-semibold text-[#2B0A11] mt-0.5">
+                  <p className="text-[#664848]">Dicatat Oleh</p>
+                  <p className="font-semibold text-[#1C0A0A] mt-0.5">
                     {viewingOrder.dibuatOleh}
                   </p>
                 </div>
               </div>
 
-              <div className="divide-y divide-[#E6DDD0]">
+              <div className="divide-y divide-[#EBDAD6]">
                 {viewingOrder.items.map((it) => (
                   <div key={it.menuId} className="py-2.5 flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-semibold text-[#2B0A11]">
+                      <p className="font-semibold text-[#1C0A0A]">
                         {it.qty}× {it.nama}
                       </p>
-                      <p className="font-mono-num text-[#755057]">
+                      <p className="font-mono-num text-[#664848]">
                         @ {formatRupiah(it.hargaJual)}
                       </p>
                     </div>
-                    <span className="font-mono-num font-semibold text-[#2B0A11]">
+                    <span className="font-mono-num font-semibold text-[#1C0A0A]">
                       {formatRupiah(it.hargaJual * it.qty)}
                     </span>
                   </div>
@@ -472,15 +472,15 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
               </div>
 
               {viewingOrder.catatan && viewingOrder.catatan !== '-' && (
-                <div className="p-3 rounded-lg bg-[#F7EFE0] border border-[#DEC078]/60 text-[#2B0A11]">
-                  <span className="font-semibold text-[#8F6314]">Catatan: </span>
+                <div className="p-3 rounded-lg bg-[#FDECEB] border border-[#F5D5D3]/60 text-[#1C0A0A]">
+                  <span className="font-semibold text-[#B81B18]">Catatan: </span>
                   {viewingOrder.catatan}
                 </div>
               )}
 
-              <div className="pt-3 border-t border-[#E6DDD0] flex items-center justify-between text-sm font-semibold">
-                <span className="text-[#2B0A11]">Total Tagihan</span>
-                <span className="font-mono-num text-lg text-[#5C1624]">
+              <div className="pt-3 border-t border-[#EBDAD6] flex items-center justify-between text-sm font-semibold">
+                <span className="text-[#1C0A0A]">Total Tagihan</span>
+                <span className="font-mono-num text-lg text-[#B81B18]">
                   {formatRupiah(viewingOrder.totalHarga)}
                 </span>
               </div>
@@ -491,14 +491,14 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
 
       {/* Edit Order Modal (Bos only) */}
       {isBos && editingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B0A11]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#E6DDD0] rounded-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 bg-[#47101B] text-[#FAF6F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
               <div>
                 <h3 className="font-display text-lg font-semibold">
                   Ubah Data Pesanan · {editingOrder.kodePesanan}
                 </h3>
-                <p className="text-xs text-[#DEC078]">
+                <p className="text-xs text-[#F5D5D3]">
                   Perbarui isi pesanan, catatan, atau status penyajian
                 </p>
               </div>
@@ -506,7 +506,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                 type="button"
                 onClick={() => setEditingOrder(null)}
                 aria-label="Tutup modal ubah pesanan"
-                className="p-1 text-[#E6DDD0] hover:text-white cursor-pointer"
+                className="p-1 text-[#EBDAD6] hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -514,7 +514,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
 
             <form onSubmit={handleSaveEdit} className="p-6 space-y-4 overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                   Nama Pelanggan
                 </label>
                 <input
@@ -522,19 +522,19 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                   required
                   value={editCustomer}
                   onChange={(e) => setEditCustomer(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     Status Pesanan
                   </label>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value as OrderStatus)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   >
                     {STATUS_OPTIONS.map((st) => (
                       <option key={st} value={st}>
@@ -544,7 +544,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     Tambah Item Menu
                   </label>
                   <select
@@ -555,7 +555,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                         e.target.value = '';
                       }
                     }}
-                    className="w-full px-3 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   >
                     <option value="">+ Pilih menu untuk ditambahkan</option>
                     {menus
@@ -570,18 +570,18 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#2B0A11] mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1.5">
                   Item Pesanan
                 </label>
-                <div className="border border-[#E6DDD0] rounded-lg divide-y divide-[#E6DDD0] max-h-48 overflow-y-auto">
+                <div className="border border-[#EBDAD6] rounded-lg divide-y divide-[#EBDAD6] max-h-48 overflow-y-auto">
                   {editItems.map((item) => (
                     <div
                       key={item.menuId}
                       className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#2B0A11] truncate">{item.nama}</p>
-                        <p className="font-mono-num text-[#755057]">
+                        <p className="font-semibold text-[#1C0A0A] truncate">{item.nama}</p>
+                        <p className="font-mono-num text-[#664848]">
                           {formatRupiah(item.hargaJual)}
                         </p>
                       </div>
@@ -589,7 +589,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleEditItemQty(item.menuId, -1)}
-                          className="w-6 h-6 rounded border border-[#D6C8B4] flex items-center justify-center hover:bg-[#F3ECE1] cursor-pointer"
+                          className="w-6 h-6 rounded border border-[#DFC4BE] flex items-center justify-center hover:bg-[#F5ECEA] cursor-pointer"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -599,7 +599,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleEditItemQty(item.menuId, 1)}
-                          className="w-6 h-6 rounded border border-[#D6C8B4] flex items-center justify-center hover:bg-[#F3ECE1] cursor-pointer"
+                          className="w-6 h-6 rounded border border-[#DFC4BE] flex items-center justify-center hover:bg-[#F5ECEA] cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
@@ -610,7 +610,7 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                   Catatan
                 </label>
                 <input
@@ -618,14 +618,14 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
                   placeholder="Catatan khusus dapur"
-                  className="w-full px-3 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#E6DDD0] flex items-center justify-between">
+              <div className="pt-3 border-t border-[#EBDAD6] flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-[#755057] block">Total Baru</span>
-                  <span className="font-mono-num text-base font-semibold text-[#5C1624]">
+                  <span className="text-xs text-[#664848] block">Total Baru</span>
+                  <span className="font-mono-num text-base font-semibold text-[#B81B18]">
                     {formatRupiah(
                       editItems.reduce((s, i) => s + i.hargaJual * i.qty, 0)
                     )}
@@ -635,14 +635,14 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingOrder(null)}
-                    className="px-4 py-2 rounded-lg border border-[#D6C8B4] text-xs font-semibold text-[#2B0A11] hover:bg-[#FAF6F0] cursor-pointer"
+                    className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={editItems.length === 0}
-                    className="px-4 py-2 rounded-lg bg-[#5C1624] hover:bg-[#47101B] text-[#FAF6F0] text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-xs font-semibold disabled:opacity-50 cursor-pointer"
                   >
                     Simpan Perubahan
                   </button>
@@ -655,21 +655,21 @@ export const DataPemesananView: React.FC<DataPemesananViewProps> = ({
 
       {/* Delete Confirmation Modal (Bos only) */}
       {isBos && deletingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B0A11]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#E6DDD0] rounded-xl w-full max-w-sm p-6 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-[#2B0A11]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-sm p-6 space-y-4">
+            <h3 className="font-display text-lg font-semibold text-[#1C0A0A]">
               Hapus Pesanan {deletingOrder.kodePesanan}?
             </h3>
-            <p className="text-xs text-[#755057] leading-relaxed">
-              Pesanan atas nama <strong className="text-[#2B0A11]">{deletingOrder.namaPelanggan}</strong>{' '}
-              senilai <strong className="font-mono-num text-[#2B0A11]">{formatRupiah(deletingOrder.totalHarga)}</strong>{' '}
+            <p className="text-xs text-[#664848] leading-relaxed">
+              Pesanan atas nama <strong className="text-[#1C0A0A]">{deletingOrder.namaPelanggan}</strong>{' '}
+              senilai <strong className="font-mono-num text-[#1C0A0A]">{formatRupiah(deletingOrder.totalHarga)}</strong>{' '}
               akan dihapus permanen dari daftar dan laporan.
             </p>
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setDeletingOrder(null)}
-                className="px-4 py-2 rounded-lg border border-[#D6C8B4] text-xs font-semibold text-[#2B0A11] hover:bg-[#FAF6F0] cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
               >
                 Batal
               </button>

@@ -28,8 +28,6 @@ export interface ExportLaporanParams {
   menuPerformance: MenuPerformanceItem[];
   paymentBreakdown: {
     Tunai: { count: number; total: number };
-    QRIS: { count: number; total: number };
-    'Transfer / EDC': { count: number; total: number };
   };
   summaryStats: {
     jumlahPesanan: number;
@@ -43,15 +41,15 @@ export interface ExportLaporanParams {
 }
 
 const COLORS = {
-  maroonDark: 'FF47101B',
-  maroon: 'FF5C1624',
-  creamLight: 'FFFAF6F0',
-  creamZebra: 'FFFDFBF7',
-  creamTotal: 'FFF3ECE1',
-  borderWarm: 'FFD6C8B4',
-  goldAccent: 'FFC99A3E',
-  textPrimary: 'FF2B0A11',
-  textMuted: 'FF755057',
+  maroonDark: 'FF9E1412',
+  maroon: 'FFB81B18',
+  creamLight: 'FFFFFFFF',
+  creamZebra: 'FFFBF8F6',
+  creamTotal: 'FFFDECEB',
+  borderWarm: 'FFEBDAD6',
+  goldAccent: 'FFD5211E',
+  textPrimary: 'FF1C0A0A',
+  textMuted: 'FF664848',
   white: 'FFFFFFFF',
 } as const;
 
@@ -322,23 +320,21 @@ export async function buildLaporanWorkbookBuffer(
     );
 
     let cursor = 4;
-    addSectionHeading(ws, cursor, '1. Ringkasan Setoran per Metode Pembayaran', 11);
+    addSectionHeading(ws, cursor, '1. Ringkasan Setoran Kas Tunai Shift', 11);
     cursor += 1;
 
     cursor = addFormattedTable({
       ws,
       tableName: 'TabelSetoranShift',
       startRow: cursor,
-      totalsRow: true,
+      totalsRow: false,
       columns: [
-        { name: 'Metode Pembayaran', width: 24, totalsRowLabel: 'TOTAL SETORAN SHIFT' },
-        { name: 'Jumlah Transaksi', width: 18, align: 'center', numFmt: INT_FMT, totalsRowFunction: 'sum' },
-        { name: 'Total Penerimaan', width: 24, align: 'right', numFmt: RUPIAH_FMT, totalsRowFunction: 'sum' },
+        { name: 'Metode Pembayaran', width: 24 },
+        { name: 'Jumlah Transaksi', width: 18, align: 'center', numFmt: INT_FMT },
+        { name: 'Total Penerimaan', width: 24, align: 'right', numFmt: RUPIAH_FMT },
       ],
       rows: [
         ['Tunai (Laci Kas)', paymentBreakdown.Tunai.count, paymentBreakdown.Tunai.total],
-        ['QRIS', paymentBreakdown.QRIS.count, paymentBreakdown.QRIS.total],
-        ['Transfer / EDC', paymentBreakdown['Transfer / EDC'].count, paymentBreakdown['Transfer / EDC'].total],
       ],
     });
 
@@ -446,23 +442,21 @@ export async function buildLaporanWorkbookBuffer(
   });
 
   rowCursor += 1;
-  addSectionHeading(wsSales, rowCursor, '2. Rekonsiliasi per Metode Pembayaran', 14);
+  addSectionHeading(wsSales, rowCursor, '2. Rekonsiliasi Penerimaan Kas Tunai', 14);
   rowCursor += 1;
 
   rowCursor = addFormattedTable({
     ws: wsSales,
     tableName: 'TabelRekonsiliasiPembayaran',
     startRow: rowCursor,
-    totalsRow: true,
+    totalsRow: false,
     columns: [
-      { name: 'Metode Pembayaran', width: 32, totalsRowLabel: 'TOTAL REKONSILIASI' },
-      { name: 'Jumlah Transaksi', width: 20, align: 'center', numFmt: INT_FMT, totalsRowFunction: 'sum' },
-      { name: 'Total Penjualan', width: 22, align: 'right', numFmt: RUPIAH_FMT, totalsRowFunction: 'sum' },
+      { name: 'Metode Pembayaran', width: 32 },
+      { name: 'Jumlah Transaksi', width: 20, align: 'center', numFmt: INT_FMT },
+      { name: 'Total Penjualan', width: 22, align: 'right', numFmt: RUPIAH_FMT },
     ],
     rows: [
       ['Tunai', paymentBreakdown.Tunai.count, paymentBreakdown.Tunai.total],
-      ['QRIS', paymentBreakdown.QRIS.count, paymentBreakdown.QRIS.total],
-      ['Transfer / EDC', paymentBreakdown['Transfer / EDC'].count, paymentBreakdown['Transfer / EDC'].total],
     ],
   });
 

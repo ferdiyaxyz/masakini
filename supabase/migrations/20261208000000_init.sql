@@ -91,7 +91,7 @@ create table if not exists public.orders (
   nomor_meja         text not null default '-',
   tipe               text not null default 'Dine-in' check (tipe in ('Dine-in', 'Takeaway')),
   metode_pembayaran  text not null default 'Tunai'
-                     check (metode_pembayaran in ('Tunai', 'QRIS', 'Transfer / EDC')),
+                     check (metode_pembayaran in ('Tunai')),
   catatan            text not null default '-',
   total_harga        integer not null default 0,
   total_hpp          integer not null default 0,

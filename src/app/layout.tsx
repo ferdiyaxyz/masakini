@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${playfair.variable} ${jakarta.variable} ${jetbrains.variable}`}>
-      <body className="bg-[#FAF6F0] text-[#2B0A11] antialiased selection:bg-[#5C1624] selection:text-[#FAF6F0]">
+      <body className="bg-[#FBF8F6] text-[#1C0A0A] antialiased selection:bg-[#D5211E] selection:text-white">
         {children}
       </body>
     </html>

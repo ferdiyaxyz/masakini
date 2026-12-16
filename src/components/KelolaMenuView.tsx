@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Edit3,
   ImagePlus,
+  Loader2,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -16,6 +18,8 @@ import { MenuPhoto } from './MenuPhoto';
 
 interface KelolaMenuViewProps {
   menus: MenuItem[];
+  isCatalogLoading?: boolean;
+  onRefreshCatalog?: () => Promise<void>;
   onAddMenu: (menu: MenuItem) => void;
   onUpdateMenu: (id: string, updated: Partial<MenuItem>) => void;
   onDeleteMenu: (id: string) => void;
@@ -25,6 +29,8 @@ interface KelolaMenuViewProps {
 
 export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   menus,
+  isCatalogLoading = false,
+  onRefreshCatalog,
   onAddMenu,
   onUpdateMenu,
   onDeleteMenu,
@@ -55,6 +61,18 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
       onConsumeExternalOpenCreate?.();
     }
   }, [externalOpenCreate]);
+
+  useEffect(() => {
+    if (!isModalOpen && !deletingItem) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsModalOpen(false);
+        setDeletingItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isModalOpen, deletingItem]);
 
   const filteredMenus = useMemo(() => {
     return menus.filter((m) => {
@@ -156,16 +174,16 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#8F6314] mb-1">
+          <p className="text-xs font-medium text-[#B81B18] mb-1">
             Use Case 02 · Mengelola Menu Makanan &amp; Minuman
           </p>
-          <h2 className="font-display text-2xl font-semibold text-[#2B0A11]">
+          <h2 className="font-display text-2xl font-semibold text-[#1C0A0A]">
             Katalog Menu &amp; Struktur HPP
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center p-1 bg-[#F3ECE1] border border-[#E6DDD0] rounded-lg">
+          <div className="flex items-center p-1 bg-[#F5ECEA] border border-[#EBDAD6] rounded-lg">
             {(['Semua', 'Makanan', 'Minuman'] as const).map((cat) => (
               <button
                 key={cat}
@@ -173,8 +191,8 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 onClick={() => setCategoryFilter(cat)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   categoryFilter === cat
-                    ? 'bg-[#5C1624] text-[#FAF6F0]'
-                    : 'text-[#755057] hover:text-[#2B0A11]'
+                    ? 'bg-[#B81B18] text-[#FBF8F6]'
+                    : 'text-[#664848] hover:text-[#1C0A0A]'
                 }`}
               >
                 {cat}
@@ -183,22 +201,42 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
           </div>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-[#755057] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search
+              aria-hidden="true"
+              className="w-4 h-4 text-[#664848] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
             <input
               type="text"
+              aria-label="Cari menu atau kode"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari menu atau kode..."
-              className="pl-9 pr-3 py-1.5 w-48 rounded-lg bg-white border border-[#D6C8B4] text-xs text-[#2B0A11] placeholder:text-[#9D8589] focus:outline-none focus:border-[#5C1624]"
+              className="min-h-10 pl-9 pr-3 py-1.5 w-48 rounded-lg bg-white border border-[#DFC4BE] text-xs text-[#1C0A0A] placeholder:text-[#664848]/75 focus:border-[#B81B18]"
             />
           </div>
+
+          {onRefreshCatalog && (
+            <button
+              type="button"
+              onClick={() => onRefreshCatalog()}
+              disabled={isCatalogLoading}
+              aria-label="Muat ulang daftar menu"
+              className="min-h-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-[#F5ECEA] border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] disabled:opacity-60 cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={`w-3.5 h-3.5 text-[#B81B18] ${isCatalogLoading ? 'animate-spin' : ''}`}
+              />
+              <span>{isCatalogLoading ? 'Memuat...' : 'Muat Ulang'}</span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#5C1624] hover:bg-[#47101B] text-[#FAF6F0] text-xs font-semibold border border-[#C99A3E]/40 transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-xs font-semibold border border-[#D5211E]/40 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5 text-[#DEC078]" />
+            <Plus aria-hidden="true" className="w-3.5 h-3.5 text-[#F5D5D3]" />
             <span>Tambah Menu</span>
           </button>
         </div>
@@ -221,12 +259,23 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         </div>
       )}
 
+      {isCatalogLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-2.5 px-4 py-3 rounded-lg bg-[#FDECEB] border border-[#F5D5D3] text-xs font-semibold text-[#B81B18]"
+        >
+          <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin text-[#B81B18]" />
+          <span>Memuat katalog barang &amp; menu terbaru dari server...</span>
+        </div>
+      )}
+
       {/* Menu Table */}
-      <div className="bg-white border border-[#E6DDD0] rounded-xl overflow-hidden">
+      <div className="bg-white border border-[#EBDAD6] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E6DDD0] bg-[#FAF6F0] text-[11px] font-semibold text-[#755057]">
+              <tr className="border-b border-[#EBDAD6] bg-[#FBF8F6] text-[11px] font-semibold text-[#664848]">
                 <th className="py-3.5 px-5">Kode</th>
                 <th className="py-3.5 px-4">Nama Menu</th>
                 <th className="py-3.5 px-4">Kategori</th>
@@ -237,19 +286,19 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 <th className="py-3.5 px-5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0] text-sm">
+            <tbody className="divide-y divide-[#EBDAD6] text-sm">
               {filteredMenus.map((item) => {
                 const margin = item.hargaJual - item.hpp;
                 const marginPct =
                   item.hargaJual > 0 ? Math.round((margin / item.hargaJual) * 100) : 0;
                 return (
-                  <tr key={item.id} className="hover:bg-[#FAF6F0]/60 transition-colors">
-                    <td className="py-3.5 px-5 font-mono-num text-xs font-semibold text-[#5C1624] whitespace-nowrap">
+                  <tr key={item.id} className="hover:bg-[#FBF8F6]/60 transition-colors">
+                    <td className="py-3.5 px-5 font-mono-num text-xs font-semibold text-[#B81B18] whitespace-nowrap">
                       {item.kode}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3.5">
-                        <div className="w-16 h-12 rounded-lg overflow-hidden border border-[#E6DDD0] shrink-0">
+                        <div className="w-16 h-12 rounded-lg overflow-hidden border border-[#EBDAD6] shrink-0">
                           <MenuPhoto
                             src={item.foto}
                             alt={item.nama}
@@ -258,27 +307,27 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#2B0A11]">{item.nama}</p>
-                          <p className="text-xs text-[#755057] line-clamp-1 max-w-xs">
+                          <p className="font-semibold text-[#1C0A0A]">{item.nama}</p>
+                          <p className="text-xs text-[#664848] line-clamp-1 max-w-xs">
                             {item.deskripsi}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#755057] whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-xs text-[#664848] whitespace-nowrap">
                       {item.kategori}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[#2B0A11] whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[#1C0A0A] whitespace-nowrap">
                       {formatRupiah(item.hargaJual)}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono-num text-[#755057] whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono-num text-[#664848] whitespace-nowrap">
                       {formatRupiah(item.hpp)}
                     </td>
                     <td className="py-3.5 px-4 text-right font-mono-num whitespace-nowrap">
-                      <span className="font-semibold text-[#5C1624]">
+                      <span className="font-semibold text-[#B81B18]">
                         {formatRupiah(margin)}
                       </span>
-                      <span className="text-xs text-[#8F6314] ml-1.5">
+                      <span className="text-xs text-[#B81B18] ml-1.5">
                         ({marginPct}%)
                       </span>
                     </td>
@@ -306,7 +355,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                           type="button"
                           onClick={() => openEditModal(item)}
                           aria-label={`Ubah ${item.nama}`}
-                          className="p-2 rounded-lg border border-[#E6DDD0] hover:border-[#8F6314] text-[#5C1624] hover:bg-[#FAF6F0] transition-colors cursor-pointer"
+                          className="p-2 rounded-lg border border-[#EBDAD6] hover:border-[#B81B18] text-[#B81B18] hover:bg-[#FBF8F6] transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -314,7 +363,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                           type="button"
                           onClick={() => setDeletingItem(item)}
                           aria-label={`Hapus ${item.nama}`}
-                          className="p-2 rounded-lg border border-[#E6DDD0] hover:border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FDF2F2] transition-colors cursor-pointer"
+                          className="p-2 rounded-lg border border-[#EBDAD6] hover:border-[#9E2A2B] text-[#9E2A2B] hover:bg-[#FDF2F2] transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -330,14 +379,14 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
 
       {/* Add / Edit Menu Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B0A11]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#E6DDD0] rounded-xl w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 bg-[#47101B] text-[#FAF6F0] flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-lg overflow-hidden">
+            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
               <div>
                 <h3 className="font-display text-lg font-semibold">
                   {editingItem ? 'Ubah Menu Masakini' : 'Tambah Menu Baru'}
                 </h3>
-                <p className="text-xs text-[#DEC078]">
+                <p className="text-xs text-[#F5D5D3]">
                   Isi detail nama, kategori, harga jual, dan modal HPP per porsi
                 </p>
               </div>
@@ -345,7 +394,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Tutup form menu"
-                className="p-1 text-[#E6DDD0] hover:text-white cursor-pointer"
+                className="p-1 text-[#EBDAD6] hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -353,7 +402,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                   Nama Menu <span className="text-[#9E2A2B]">*</span>
                 </label>
                 <input
@@ -362,19 +411,19 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                   value={nama}
                   onChange={(e) => setNama(e.target.value)}
                   placeholder="Contoh: Ayam Geprek Sambal Matah"
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     Kategori
                   </label>
                   <select
                     value={kategori}
                     onChange={(e) => setKategori(e.target.value as MenuCategory)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   >
                     <option value="Makanan">Makanan</option>
                     <option value="Minuman">Minuman</option>
@@ -382,13 +431,13 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     Status Ketersediaan
                   </label>
                   <select
                     value={tersedia ? 'tersedia' : 'habis'}
                     onChange={(e) => setTersedia(e.target.value === 'tersedia')}
-                    className="w-full px-3 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   >
                     <option value="tersedia">Tersedia</option>
                     <option value="habis">Habis</option>
@@ -398,7 +447,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     Harga Jual (Rp) <span className="text-[#9E2A2B]">*</span>
                   </label>
                   <input
@@ -409,12 +458,12 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                     value={hargaJual}
                     onChange={(e) => setHargaJual(e.target.value)}
                     placeholder="25000"
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] font-mono-num text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     HPP / Modal (Rp)
                   </label>
                   <input
@@ -424,15 +473,15 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                     value={hpp}
                     onChange={(e) => setHpp(e.target.value)}
                     placeholder="11000"
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] font-mono-num text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   />
                 </div>
               </div>
 
               {previewSell > 0 && (
-                <div className="px-4 py-2.5 rounded-lg bg-[#F7EFE0] border border-[#DEC078]/60 flex items-center justify-between text-xs">
-                  <span className="text-[#755057]">Estimasi Selisih Margin per Porsi</span>
-                  <span className="font-mono-num font-semibold text-[#5C1624]">
+                <div className="px-4 py-2.5 rounded-lg bg-[#FDECEB] border border-[#F5D5D3]/60 flex items-center justify-between text-xs">
+                  <span className="text-[#664848]">Estimasi Selisih Margin per Porsi</span>
+                  <span className="font-mono-num font-semibold text-[#B81B18]">
                     {formatRupiah(previewMargin)} (
                     {Math.round((previewMargin / previewSell) * 100)}%)
                   </span>
@@ -440,11 +489,11 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#2B0A11] mb-1.5">
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1.5">
                   Foto Menu
                 </label>
                 <div className="flex items-center gap-4">
-                  <div className="w-24 h-18 rounded-lg overflow-hidden border border-[#D6C8B4] shrink-0">
+                  <div className="w-24 h-18 rounded-lg overflow-hidden border border-[#DFC4BE] shrink-0">
                     <MenuPhoto
                       src={foto || undefined}
                       alt={nama || 'Preview menu'}
@@ -453,8 +502,8 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                     />
                   </div>
                   <div className="flex-1 space-y-2">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3ECE1] hover:bg-[#E6DDD0] border border-[#D6C8B4] text-xs font-semibold text-[#2B0A11] cursor-pointer transition-colors">
-                      <ImagePlus className="w-3.5 h-3.5 text-[#5C1624]" />
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5ECEA] hover:bg-[#EBDAD6] border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] cursor-pointer transition-colors">
+                      <ImagePlus className="w-3.5 h-3.5 text-[#B81B18]" />
                       <span>Pilih Foto dari Perangkat</span>
                       <input
                         type="file"
@@ -477,7 +526,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#2B0A11] mb-1">
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                   Deskripsi Singkat
                 </label>
                 <textarea
@@ -485,7 +534,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                   value={deskripsi}
                   onChange={(e) => setDeskripsi(e.target.value)}
                   placeholder="Keterangan singkat komposisi menu"
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#FAF6F0] border border-[#D6C8B4] text-sm text-[#2B0A11] focus:outline-none focus:border-[#5C1624]"
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                 />
               </div>
 
@@ -493,13 +542,13 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-[#D6C8B4] text-xs font-semibold text-[#2B0A11] hover:bg-[#FAF6F0] cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#5C1624] hover:bg-[#47101B] text-[#FAF6F0] text-xs font-semibold border border-[#C99A3E]/40 cursor-pointer"
+                  className="px-5 py-2 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-xs font-semibold border border-[#D5211E]/40 cursor-pointer"
                 >
                   {editingItem ? 'Simpan Perubahan' : 'Simpan Menu'}
                 </button>
@@ -511,12 +560,12 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
 
       {/* Delete Menu Confirmation */}
       {deletingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B0A11]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#E6DDD0] rounded-xl w-full max-w-sm p-6 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-[#2B0A11]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-sm p-6 space-y-4">
+            <h3 className="font-display text-lg font-semibold text-[#1C0A0A]">
               Hapus Menu "{deletingItem.nama}"?
             </h3>
-            <p className="text-xs text-[#755057] leading-relaxed">
+            <p className="text-xs text-[#664848] leading-relaxed">
               Menu ini akan dihapus dari daftar katalog pemesanan aktif. Data pesanan lama tetap
               tersimpan di riwayat laporan.
             </p>
@@ -524,7 +573,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
               <button
                 type="button"
                 onClick={() => setDeletingItem(null)}
-                className="px-4 py-2 rounded-lg border border-[#D6C8B4] text-xs font-semibold text-[#2B0A11] hover:bg-[#FAF6F0] cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
               >
                 Batal
               </button>

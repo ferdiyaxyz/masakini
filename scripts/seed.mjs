@@ -25,8 +25,8 @@ const supabase = createClient(url, secretKey, {
 });
 
 const USERS = [
-  { username: 'kasir', password: 'kasir123', nama: 'Rina Kusuma', role: 'kasir', jabatan: 'Kasir' },
-  { username: 'bos', password: 'bos123', nama: 'Hendra Wijaya', role: 'bos', jabatan: 'Bos (Pemilik UMKM)' },
+  { username: 'kasir', password: 'kasir123', nama: 'Rizal Ilala', role: 'kasir', jabatan: 'Kasir' },
+  { username: 'bos', password: 'bos123', nama: 'Rizal Ilala', role: 'bos', jabatan: 'Bos (Pemilik UMKM)' },
 ];
 
 const MENUS = [
@@ -45,11 +45,11 @@ const MENUS = [
 // daysAgo relatif terhadap hari ini (zona waktu Asia/Jakarta)
 const ORDERS = [
   { daysAgo: 0, waktu: '10:15', nama_pelanggan: 'Bpk. Darmawan', nomor_meja: 'Meja 02', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Nasi goreng tidak terlalu pedas', status: 'Selesai', dibuat_oleh: 'kasir', items: [['MKN-01', 2], ['MNM-01', 2]] },
-  { daysAgo: 0, waktu: '11:40', nama_pelanggan: 'Ibu Nadia', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'QRIS', catatan: 'Sambal dipisah dalam wadah kecil', status: 'Siap Saji', dibuat_oleh: 'kasir', items: [['MKN-02', 3], ['MNM-03', 3]] },
-  { daysAgo: 0, waktu: '12:18', nama_pelanggan: 'Mas Fajar & Tim', nomor_meja: 'Meja 05', tipe: 'Dine-in', metode_pembayaran: 'QRIS', catatan: 'Mie nyemek kuah agak banyak', status: 'Diproses', dibuat_oleh: 'kasir', items: [['MKN-03', 2], ['MKN-05', 1], ['MNM-01', 3]] },
+  { daysAgo: 0, waktu: '11:40', nama_pelanggan: 'Ibu Nadia', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'Tunai', catatan: 'Sambal dipisah dalam wadah kecil', status: 'Siap Saji', dibuat_oleh: 'kasir', items: [['MKN-02', 3], ['MNM-03', 3]] },
+  { daysAgo: 0, waktu: '12:18', nama_pelanggan: 'Mas Fajar & Tim', nomor_meja: 'Meja 05', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Mie nyemek kuah agak banyak', status: 'Diproses', dibuat_oleh: 'kasir', items: [['MKN-03', 2], ['MKN-05', 1], ['MNM-01', 3]] },
   { daysAgo: 0, waktu: '12:35', nama_pelanggan: 'Kak Sinta', nomor_meja: 'Meja 01', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Es kopi kurangin es batu', status: 'Menunggu', dibuat_oleh: 'kasir', items: [['MKN-04', 1], ['MNM-01', 1]] },
-  { daysAgo: 1, waktu: '14:20', nama_pelanggan: 'Bu Ratna', nomor_meja: 'Meja 03', tipe: 'Dine-in', metode_pembayaran: 'Transfer / EDC', catatan: '-', status: 'Selesai', dibuat_oleh: 'bos', items: [['MKN-01', 3], ['MKN-02', 2], ['MNM-04', 2]] },
-  { daysAgo: 2, waktu: '18:05', nama_pelanggan: 'Arisan Ibu RT 03', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'Transfer / EDC', catatan: 'Kemasan dus rapi', status: 'Selesai', dibuat_oleh: 'kasir', items: [['MKN-02', 5], ['MKN-05', 4], ['MNM-02', 4]] },
+  { daysAgo: 1, waktu: '14:20', nama_pelanggan: 'Bu Ratna', nomor_meja: 'Meja 03', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: '-', status: 'Selesai', dibuat_oleh: 'bos', items: [['MKN-01', 3], ['MKN-02', 2], ['MNM-04', 2]] },
+  { daysAgo: 2, waktu: '18:05', nama_pelanggan: 'Arisan Ibu RT 03', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'Tunai', catatan: 'Kemasan dus rapi', status: 'Selesai', dibuat_oleh: 'kasir', items: [['MKN-02', 5], ['MKN-05', 4], ['MNM-02', 4]] },
   { daysAgo: 5, waktu: '16:45', nama_pelanggan: 'Pak Surya', nomor_meja: 'Meja 04', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Jahe hangat jangan terlalu manis', status: 'Selesai', dibuat_oleh: 'bos', items: [['MKN-01', 2], ['MNM-02', 1]] },
 ];
 

@@ -34,8 +34,19 @@ import type {
   MenuItem,
   NewAccountInput,
   Order,
+  OrderDraft,
+  ParkedOrderDraft,
   UserAccount,
 } from '@/types/masakini';
+
+export const EMPTY_ORDER_DRAFT: OrderDraft = {
+  step: 1,
+  cartItems: [],
+  namaPelanggan: '',
+  catatanUmum: '',
+  uangDiterima: '',
+  updatedAt: '',
+};
 
 interface MasakiniContextValue {
   currentUser: UserAccount;
@@ -43,6 +54,22 @@ interface MasakiniContextValue {
   menus: MenuItem[];
   orders: Order[];
   expenses: IngredientExpense[];
+
+  // Status jaringan & pemuatan barang/data
+  syncLabel: string | null;
+  isLagging: boolean;
+  isOffline: boolean;
+  isCatalogLoading: boolean;
+  refreshCatalog: () => Promise<void>;
+
+  // Draft pesanan sementara (otomatis & simpan parkir)
+  orderDraft: OrderDraft;
+  parkedDrafts: ParkedOrderDraft[];
+  updateOrderDraft: (updater: Partial<OrderDraft> | ((prev: OrderDraft) => OrderDraft)) => void;
+  clearOrderDraft: () => void;
+  parkCurrentDraft: (customLabel?: string) => ParkedOrderDraft | null;
+  restoreParkedDraft: (draftId: string) => void;
+  deleteParkedDraft: (draftId: string) => void;
 
   addMenu: (menu: MenuItem) => Promise<void>;
   updateMenu: (id: string, updated: Partial<MenuItem>) => Promise<void>;
@@ -58,7 +85,6 @@ interface MasakiniContextValue {
   addUser: (input: NewAccountInput) => Promise<string | null>;
   deleteUser: (id: string) => Promise<void>;
 
-  // Aksi cepat TopBar
   triggerCreateMenu: boolean;
   setTriggerCreateMenu: (v: boolean) => void;
   triggerFocusAccountForm: boolean;
@@ -87,6 +113,11 @@ async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   return res.blob();
 }
 
+function nowTimeWib(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
 export function MasakiniProvider({
   currentUser,
   initialUsers,
@@ -104,8 +135,219 @@ export function MasakiniProvider({
   const [expenses, setExpenses] = useState(initialExpenses);
   const [errorMsg, setErrorMsg] = useState('');
 
+  // State indikator proses jaringan & deteksi koneksi lambat (lag)
+  const [syncTasks, setSyncTasks] = useState<{ id: number; label: string }[]>([]);
+  const [isLagging, setIsLagging] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
+  const [isCatalogLoading, setIsCatalogLoading] = useState(false);
+  const nextTaskId = useRef(1);
+
+  // State draft pesanan aktif & daftar draft yang diparkir sementara
+  const activeDraftKey = `masakini_active_draft_${currentUser.id}`;
+  const parkedDraftsKey = `masakini_parked_drafts_${currentUser.id}`;
+  const [orderDraft, setOrderDraft] = useState<OrderDraft>(EMPTY_ORDER_DRAFT);
+  const [parkedDrafts, setParkedDrafts] = useState<ParkedOrderDraft[]>([]);
+  const [draftHydrated, setDraftHydrated] = useState(false);
+
   const [triggerCreateMenu, setTriggerCreateMenu] = useState(false);
   const [triggerFocusAccountForm, setTriggerFocusAccountForm] = useState(false);
+
+  const syncLabel = syncTasks.length > 0 ? syncTasks[syncTasks.length - 1].label : null;
+
+  // Tandai koneksi lambat jika proses jaringan berjalan lebih dari 2,2 detik tanpa putus
+  useEffect(() => {
+    if (syncTasks.length === 0) {
+      setIsLagging(false);
+      return;
+    }
+    const lagTimer = setTimeout(() => setIsLagging(true), 2200);
+    return () => clearTimeout(lagTimer);
+  }, [syncTasks]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setIsOffline(!window.navigator.onLine);
+    const handleOffline = () => setIsOffline(true);
+    const handleOnline = () => setIsOffline(false);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
+  // Muat draft pesanan dari localStorage setelah mount agar tidak bentrok dengan SSR
+  useEffect(() => {
+    try {
+      const rawActive = window.localStorage.getItem(activeDraftKey);
+      if (rawActive) {
+        const parsed = JSON.parse(rawActive) as Partial<OrderDraft>;
+        if (parsed && Array.isArray(parsed.cartItems)) {
+          setOrderDraft({
+            step: parsed.step === 2 && parsed.cartItems.length > 0 ? 2 : 1,
+            cartItems: parsed.cartItems,
+            namaPelanggan: typeof parsed.namaPelanggan === 'string' ? parsed.namaPelanggan : '',
+            catatanUmum: typeof parsed.catatanUmum === 'string' ? parsed.catatanUmum : '',
+            uangDiterima: typeof parsed.uangDiterima === 'string' ? parsed.uangDiterima : '',
+            updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+          });
+        }
+      }
+
+      const rawParked = window.localStorage.getItem(parkedDraftsKey);
+      if (rawParked) {
+        const parsedParked = JSON.parse(rawParked) as ParkedOrderDraft[];
+        if (Array.isArray(parsedParked)) {
+          setParkedDrafts(parsedParked.filter((d) => d && Array.isArray(d.cartItems)));
+        }
+      }
+    } catch {
+      // Abaikan bila localStorage diblokir browser
+    } finally {
+      setDraftHydrated(true);
+    }
+  }, [activeDraftKey, parkedDraftsKey]);
+
+  useEffect(() => {
+    if (!draftHydrated) return;
+    try {
+      const isEmpty =
+        orderDraft.cartItems.length === 0 &&
+        !orderDraft.namaPelanggan.trim() &&
+        !orderDraft.catatanUmum.trim() &&
+        !orderDraft.uangDiterima.trim();
+      if (isEmpty) {
+        window.localStorage.removeItem(activeDraftKey);
+      } else {
+        window.localStorage.setItem(activeDraftKey, JSON.stringify(orderDraft));
+      }
+    } catch {
+      // Abaikan kegagalan kuota penyimpanan lokal
+    }
+  }, [orderDraft, activeDraftKey, draftHydrated]);
+
+  useEffect(() => {
+    if (!draftHydrated) return;
+    try {
+      if (parkedDrafts.length === 0) {
+        window.localStorage.removeItem(parkedDraftsKey);
+      } else {
+        window.localStorage.setItem(parkedDraftsKey, JSON.stringify(parkedDrafts));
+      }
+    } catch {
+      // Abaikan kegagalan kuota penyimpanan lokal
+    }
+  }, [parkedDrafts, parkedDraftsKey, draftHydrated]);
+
+  // Selaraskan harga dan nama item di draft apabila katalog menu diperbarui Bos
+  useEffect(() => {
+    if (!draftHydrated || menus.length === 0) return;
+    setOrderDraft((prev) => {
+      if (prev.cartItems.length === 0) return prev;
+      let changed = false;
+      const syncedItems = prev.cartItems.map((item) => {
+        const latest = menus.find((m) => m.id === item.menuId);
+        if (!latest) return item;
+        if (
+          latest.nama !== item.nama ||
+          latest.hargaJual !== item.hargaJual ||
+          latest.hpp !== item.hpp
+        ) {
+          changed = true;
+          return {
+            ...item,
+            nama: latest.nama,
+            hargaJual: latest.hargaJual,
+            hpp: latest.hpp,
+          };
+        }
+        return item;
+      });
+      return changed ? { ...prev, cartItems: syncedItems } : prev;
+    });
+  }, [menus, draftHydrated]);
+
+  const updateOrderDraft = useCallback(
+    (updater: Partial<OrderDraft> | ((prev: OrderDraft) => OrderDraft)) => {
+      setOrderDraft((prev) => {
+        const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+        const safeStep: 1 | 2 = next.cartItems.length === 0 ? 1 : next.step;
+        return {
+          ...next,
+          step: safeStep,
+          updatedAt: nowTimeWib(),
+        };
+      });
+    },
+    []
+  );
+
+  const clearOrderDraft = useCallback(() => {
+    setOrderDraft(EMPTY_ORDER_DRAFT);
+  }, []);
+
+  const parkCurrentDraft = useCallback(
+    (customLabel?: string): ParkedOrderDraft | null => {
+      if (orderDraft.cartItems.length === 0) return null;
+      const fallbackLabel =
+        orderDraft.namaPelanggan.trim() || `Draft Pesanan #${parkedDrafts.length + 1}`;
+      const parked: ParkedOrderDraft = {
+        ...orderDraft,
+        id: `draft-${crypto.randomUUID()}`,
+        label: customLabel?.trim() || fallbackLabel,
+        updatedAt: nowTimeWib(),
+      };
+      setParkedDrafts((prev) => [parked, ...prev]);
+      setOrderDraft(EMPTY_ORDER_DRAFT);
+      return parked;
+    },
+    [orderDraft, parkedDrafts.length]
+  );
+
+  const restoreParkedDraft = useCallback(
+    (draftId: string) => {
+      const target = parkedDrafts.find((d) => d.id === draftId);
+      if (!target) return;
+
+      // Bila keranjang aktif sedang berisi barang lain, parkir otomatis agar tidak tertimpa hilang
+      if (orderDraft.cartItems.length > 0) {
+        const autoSaved: ParkedOrderDraft = {
+          ...orderDraft,
+          id: `draft-${crypto.randomUUID()}`,
+          label: orderDraft.namaPelanggan.trim() || 'Draft Sebelumnya',
+          updatedAt: nowTimeWib(),
+        };
+        setParkedDrafts((prev) => [autoSaved, ...prev.filter((d) => d.id !== draftId)]);
+      } else {
+        setParkedDrafts((prev) => prev.filter((d) => d.id !== draftId));
+      }
+
+      const { id: _ignoredId, label: _ignoredLabel, ...restDraft } = target;
+      void _ignoredId;
+      void _ignoredLabel;
+      setOrderDraft({
+        ...restDraft,
+        step: restDraft.cartItems.length > 0 ? restDraft.step : 1,
+        updatedAt: nowTimeWib(),
+      });
+    },
+    [parkedDrafts, orderDraft]
+  );
+
+  const deleteParkedDraft = useCallback((draftId: string) => {
+    setParkedDrafts((prev) => prev.filter((d) => d.id !== draftId));
+  }, []);
+
+  const runWithSync = useCallback(async <T,>(label: string, fn: () => Promise<T>): Promise<T> => {
+    const id = nextTaskId.current++;
+    setSyncTasks((prev) => [...prev, { id, label }]);
+    try {
+      return await fn();
+    } finally {
+      setSyncTasks((prev) => prev.filter((t) => t.id !== id));
+    }
+  }, []);
 
   const reportError = useCallback((prefix: string, error: unknown) => {
     const message =
@@ -116,9 +358,6 @@ export function MasakiniProvider({
     setErrorMsg(`${prefix}: ${message}`);
   }, []);
 
-  // -------------------------------------------------------------------------
-  // Refetch helpers (dipakai realtime & rollback)
-  // -------------------------------------------------------------------------
   const refetchMenus = useCallback(async () => {
     const { data, error } = await supabase.from('menus').select('*').order('kode');
     if (!error && data) setMenus((data as MenuRow[]).map(mapMenu));
@@ -142,6 +381,19 @@ export function MasakiniProvider({
     if (!error && data) setExpenses((data as ExpenseRow[]).map(mapExpense));
   }, [supabase, isBos]);
 
+  const refreshCatalog = useCallback(async () => {
+    setIsCatalogLoading(true);
+    try {
+      await runWithSync('Memuat daftar barang & pesanan terbaru...', async () => {
+        await Promise.all([refetchMenus(), refetchOrders(), refetchExpenses()]);
+      });
+    } catch (err) {
+      reportError('Gagal memuat ulang data', err);
+    } finally {
+      setIsCatalogLoading(false);
+    }
+  }, [runWithSync, refetchMenus, refetchOrders, refetchExpenses, reportError]);
+
   const fetchOrder = useCallback(
     async (id: string): Promise<Order | null> => {
       const { data, error } = await supabase
@@ -155,9 +407,7 @@ export function MasakiniProvider({
     [supabase]
   );
 
-  // -------------------------------------------------------------------------
-  // Realtime: sinkron otomatis antar perangkat (kasir <-> bos)
-  // -------------------------------------------------------------------------
+  // Langganan realtime antar perangkat Kasir dan Bos
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   useEffect(() => {
     const debounce = (key: string, fn: () => void) => {
@@ -191,9 +441,6 @@ export function MasakiniProvider({
     };
   }, [supabase, isBos, refetchOrders, refetchMenus, refetchExpenses]);
 
-  // -------------------------------------------------------------------------
-  // Foto menu -> Supabase Storage
-  // -------------------------------------------------------------------------
   const uploadPhotoIfNeeded = useCallback(
     async (foto: string | undefined): Promise<string | undefined> => {
       if (!foto || !foto.startsWith('data:')) return foto;
@@ -209,199 +456,210 @@ export function MasakiniProvider({
     [supabase]
   );
 
-  // -------------------------------------------------------------------------
-  // MENU (Bos)
-  // -------------------------------------------------------------------------
   const addMenu = useCallback(
     async (menu: MenuItem) => {
       const tempId = `temp-${crypto.randomUUID()}`;
       setMenus((prev) => [{ ...menu, id: tempId }, ...prev]);
-      try {
-        const foto = await uploadPhotoIfNeeded(menu.foto);
-        const { data, error } = await supabase
-          .from('menus')
-          .insert(menuToRow({ ...menu, foto }))
-          .select('*')
-          .single<MenuRow>();
-        if (error) throw error;
-        setMenus((prev) => prev.map((m) => (m.id === tempId ? mapMenu(data) : m)));
-      } catch (err) {
-        setMenus((prev) => prev.filter((m) => m.id !== tempId));
-        reportError('Gagal menambahkan menu', err);
-      }
+      await runWithSync('Menyimpan menu baru...', async () => {
+        try {
+          const foto = await uploadPhotoIfNeeded(menu.foto);
+          const { data, error } = await supabase
+            .from('menus')
+            .insert(menuToRow({ ...menu, foto }))
+            .select('*')
+            .single<MenuRow>();
+          if (error) throw error;
+          setMenus((prev) => prev.map((m) => (m.id === tempId ? mapMenu(data) : m)));
+        } catch (err) {
+          setMenus((prev) => prev.filter((m) => m.id !== tempId));
+          reportError('Gagal menambahkan menu', err);
+        }
+      });
     },
-    [supabase, uploadPhotoIfNeeded, reportError]
+    [supabase, uploadPhotoIfNeeded, reportError, runWithSync]
   );
 
   const updateMenu = useCallback(
     async (id: string, updated: Partial<MenuItem>) => {
       setMenus((prev) => prev.map((m) => (m.id === id ? { ...m, ...updated } : m)));
-      try {
-        const patch = { ...updated };
-        if ('foto' in updated) patch.foto = await uploadPhotoIfNeeded(updated.foto);
-        const { data, error } = await supabase
-          .from('menus')
-          .update(menuToRow(patch))
-          .eq('id', id)
-          .select('*')
-          .single<MenuRow>();
-        if (error) throw error;
-        setMenus((prev) => prev.map((m) => (m.id === id ? mapMenu(data) : m)));
-      } catch (err) {
-        reportError('Gagal memperbarui menu', err);
-        refetchMenus();
-      }
+      await runWithSync('Memperbarui data menu...', async () => {
+        try {
+          const patch = { ...updated };
+          if ('foto' in updated) patch.foto = await uploadPhotoIfNeeded(updated.foto);
+          const { data, error } = await supabase
+            .from('menus')
+            .update(menuToRow(patch))
+            .eq('id', id)
+            .select('*')
+            .single<MenuRow>();
+          if (error) throw error;
+          setMenus((prev) => prev.map((m) => (m.id === id ? mapMenu(data) : m)));
+        } catch (err) {
+          reportError('Gagal memperbarui menu', err);
+          refetchMenus();
+        }
+      });
     },
-    [supabase, uploadPhotoIfNeeded, reportError, refetchMenus]
+    [supabase, uploadPhotoIfNeeded, reportError, refetchMenus, runWithSync]
   );
 
   const deleteMenu = useCallback(
     async (id: string) => {
       setMenus((prev) => prev.filter((m) => m.id !== id));
-      const { error } = await supabase.from('menus').delete().eq('id', id);
-      if (error) {
-        reportError('Gagal menghapus menu', error);
-        refetchMenus();
-      }
+      await runWithSync('Menghapus menu...', async () => {
+        const { error } = await supabase.from('menus').delete().eq('id', id);
+        if (error) {
+          reportError('Gagal menghapus menu', error);
+          refetchMenus();
+        }
+      });
     },
-    [supabase, reportError, refetchMenus]
+    [supabase, reportError, refetchMenus, runWithSync]
   );
 
-  // -------------------------------------------------------------------------
-  // PESANAN
-  // -------------------------------------------------------------------------
   const saveOrder = useCallback(
     async (order: Order): Promise<Order | null> => {
-      const { data: orderId, error } = await supabase.rpc('create_order', {
-        p_nama_pelanggan: order.namaPelanggan,
-        p_metode_pembayaran: order.metodePembayaran,
-        p_catatan: order.catatan,
-        p_tipe: order.tipe,
-        p_nomor_meja: order.nomorMeja,
-        p_items: order.items.map((i) => ({
-          menu_id: i.menuId,
-          qty: i.qty,
-          catatan_item: i.catatanItem ?? null,
-        })),
+      return runWithSync('Menyimpan pesanan ke server...', async () => {
+        const { data: orderId, error } = await supabase.rpc('create_order', {
+          p_nama_pelanggan: order.namaPelanggan,
+          p_metode_pembayaran: order.metodePembayaran,
+          p_catatan: order.catatan,
+          p_tipe: order.tipe,
+          p_nomor_meja: order.nomorMeja,
+          p_items: order.items.map((i) => ({
+            menu_id: i.menuId,
+            qty: i.qty,
+            catatan_item: i.catatanItem ?? null,
+          })),
+        });
+        if (error || !orderId) {
+          reportError('Gagal menyimpan pesanan', error ?? 'ID pesanan kosong');
+          return null;
+        }
+        const saved = await fetchOrder(orderId as string);
+        if (saved) {
+          setOrders((prev) => [saved, ...prev.filter((o) => o.id !== saved.id)]);
+          setOrderDraft(EMPTY_ORDER_DRAFT);
+        }
+        return saved;
       });
-      if (error || !orderId) {
-        reportError('Gagal menyimpan pesanan', error ?? 'ID pesanan kosong');
-        return null;
-      }
-      const saved = await fetchOrder(orderId as string);
-      if (saved) {
-        setOrders((prev) => [saved, ...prev.filter((o) => o.id !== saved.id)]);
-      }
-      return saved;
     },
-    [supabase, fetchOrder, reportError]
+    [supabase, fetchOrder, reportError, runWithSync]
   );
 
   const updateOrder = useCallback(
     async (id: string, updated: Partial<Order>) => {
       setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, ...updated } : o)));
-      try {
-        const keys = Object.keys(updated);
-        if (keys.length === 1 && updated.status !== undefined) {
-          const result = await updateOrderStatus(id, updated.status);
-          if (!result.ok) throw new Error(result.error);
-          setOrders((prev) => prev.map((o) => (o.id === id ? result.data : o)));
-          return;
-        }
+      await runWithSync('Memperbarui data pesanan...', async () => {
+        try {
+          const keys = Object.keys(updated);
+          if (keys.length === 1 && updated.status !== undefined) {
+            const result = await updateOrderStatus(id, updated.status);
+            if (!result.ok) throw new Error(result.error);
+            setOrders((prev) => prev.map((o) => (o.id === id ? result.data : o)));
+            return;
+          }
 
-        const row = orderPatchToRow(updated);
-        if (Object.keys(row).length > 0) {
-          const { error } = await supabase.from('orders').update(row).eq('id', id);
-          if (error) throw error;
+          const row = orderPatchToRow(updated);
+          if (Object.keys(row).length > 0) {
+            const { error } = await supabase.from('orders').update(row).eq('id', id);
+            if (error) throw error;
+          }
+          if (updated.items) {
+            const { error } = await supabase.rpc('replace_order_items', {
+              p_order_id: id,
+              p_items: orderItemsToJson(updated.items),
+            });
+            if (error) throw error;
+          }
+          const fresh = await fetchOrder(id);
+          if (fresh) setOrders((prev) => prev.map((o) => (o.id === id ? fresh : o)));
+        } catch (err) {
+          reportError('Gagal memperbarui pesanan', err);
+          refetchOrders();
         }
-        if (updated.items) {
-          const { error } = await supabase.rpc('replace_order_items', {
-            p_order_id: id,
-            p_items: orderItemsToJson(updated.items),
-          });
-          if (error) throw error;
-        }
-        const fresh = await fetchOrder(id);
-        if (fresh) setOrders((prev) => prev.map((o) => (o.id === id ? fresh : o)));
-      } catch (err) {
-        reportError('Gagal memperbarui pesanan', err);
-        refetchOrders();
-      }
+      });
     },
-    [supabase, fetchOrder, reportError, refetchOrders]
+    [supabase, fetchOrder, reportError, refetchOrders, runWithSync]
   );
 
   const deleteOrder = useCallback(
     async (id: string) => {
       setOrders((prev) => prev.filter((o) => o.id !== id));
-      const { error } = await supabase.from('orders').delete().eq('id', id);
-      if (error) {
-        reportError('Gagal menghapus pesanan', error);
-        refetchOrders();
-      }
+      await runWithSync('Menghapus pesanan...', async () => {
+        const { error } = await supabase.from('orders').delete().eq('id', id);
+        if (error) {
+          reportError('Gagal menghapus pesanan', error);
+          refetchOrders();
+        }
+      });
     },
-    [supabase, reportError, refetchOrders]
+    [supabase, reportError, refetchOrders, runWithSync]
   );
 
-  // -------------------------------------------------------------------------
-  // PENGELUARAN (Bos)
-  // -------------------------------------------------------------------------
   const addExpense = useCallback(
     async (expense: IngredientExpense) => {
       const tempId = `temp-${crypto.randomUUID()}`;
       setExpenses((prev) => [{ ...expense, id: tempId }, ...prev]);
-      const { data, error } = await supabase
-        .from('expenses')
-        .insert({ ...expenseToRow(expense), created_by: currentUser.id })
-        .select('*')
-        .single<ExpenseRow>();
-      if (error || !data) {
-        setExpenses((prev) => prev.filter((e) => e.id !== tempId));
-        reportError('Gagal mencatat pengeluaran', error);
-        return;
-      }
-      setExpenses((prev) => prev.map((e) => (e.id === tempId ? mapExpense(data) : e)));
+      await runWithSync('Mencatat pengeluaran bahan...', async () => {
+        const { data, error } = await supabase
+          .from('expenses')
+          .insert({ ...expenseToRow(expense), created_by: currentUser.id })
+          .select('*')
+          .single<ExpenseRow>();
+        if (error || !data) {
+          setExpenses((prev) => prev.filter((e) => e.id !== tempId));
+          reportError('Gagal mencatat pengeluaran', error);
+          return;
+        }
+        setExpenses((prev) => prev.map((e) => (e.id === tempId ? mapExpense(data) : e)));
+      });
     },
-    [supabase, currentUser.id, reportError]
+    [supabase, currentUser.id, reportError, runWithSync]
   );
 
   const deleteExpense = useCallback(
     async (id: string) => {
       setExpenses((prev) => prev.filter((e) => e.id !== id));
-      const { error } = await supabase.from('expenses').delete().eq('id', id);
-      if (error) {
-        reportError('Gagal menghapus pengeluaran', error);
-        refetchExpenses();
-      }
+      await runWithSync('Menghapus catatan pengeluaran...', async () => {
+        const { error } = await supabase.from('expenses').delete().eq('id', id);
+        if (error) {
+          reportError('Gagal menghapus pengeluaran', error);
+          refetchExpenses();
+        }
+      });
     },
-    [supabase, reportError, refetchExpenses]
+    [supabase, reportError, refetchExpenses, runWithSync]
   );
 
-  // -------------------------------------------------------------------------
-  // AKUN (Bos) — lewat Server Action karena butuh secret key
-  // -------------------------------------------------------------------------
-  const addUser = useCallback(async (input: NewAccountInput): Promise<string | null> => {
-    const result = await createAccount(input);
-    if (!result.ok) return result.error;
-    setUsers((prev) => [...prev.filter((u) => u.id !== result.data.id), result.data]);
-    return null;
-  }, []);
+  const addUser = useCallback(
+    async (input: NewAccountInput): Promise<string | null> => {
+      return runWithSync('Mendaftarkan akun baru...', async () => {
+        const result = await createAccount(input);
+        if (!result.ok) return result.error;
+        setUsers((prev) => [...prev.filter((u) => u.id !== result.data.id), result.data]);
+        return null;
+      });
+    },
+    [runWithSync]
+  );
 
   const deleteUser = useCallback(
     async (id: string) => {
       const snapshot = users;
       setUsers((prev) => prev.filter((u) => u.id !== id));
-      const result = await deleteAccount(id);
-      if (!result.ok) {
-        setUsers(snapshot);
-        reportError('Gagal menghapus akun', result.error);
-        return;
-      }
-      // Sinkronkan ulang daftar akun
-      const { data } = await supabase.from('profiles').select('*').order('created_at');
-      if (data) setUsers((data as ProfileRow[]).map(mapProfile));
+      await runWithSync('Menghapus akun...', async () => {
+        const result = await deleteAccount(id);
+        if (!result.ok) {
+          setUsers(snapshot);
+          reportError('Gagal menghapus akun', result.error);
+          return;
+        }
+        const { data } = await supabase.from('profiles').select('*').order('created_at');
+        if (data) setUsers((data as ProfileRow[]).map(mapProfile));
+      });
     },
-    [users, supabase, reportError]
+    [users, supabase, reportError, runWithSync]
   );
 
   const value: MasakiniContextValue = {
@@ -410,6 +668,18 @@ export function MasakiniProvider({
     menus,
     orders,
     expenses,
+    syncLabel,
+    isLagging,
+    isOffline,
+    isCatalogLoading,
+    refreshCatalog,
+    orderDraft,
+    parkedDrafts,
+    updateOrderDraft,
+    clearOrderDraft,
+    parkCurrentDraft,
+    restoreParkedDraft,
+    deleteParkedDraft,
     addMenu,
     updateMenu,
     deleteMenu,
@@ -434,7 +704,7 @@ export function MasakiniProvider({
           role="alert"
           className="fixed bottom-4 right-4 z-[60] max-w-sm flex items-start gap-2.5 px-4 py-3 rounded-lg bg-[#FDF2F2] border border-[#9E2A2B]/30 text-[#7A1C1D] text-xs font-semibold shadow-lg"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-[#9E2A2B] mt-0.5" />
+          <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0 text-[#9E2A2B] mt-0.5" />
           <span className="flex-1">{errorMsg}</span>
           <button
             type="button"
@@ -442,7 +712,7 @@ export function MasakiniProvider({
             aria-label="Tutup pesan"
             className="text-[#7A1C1D] hover:opacity-75 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
       )}

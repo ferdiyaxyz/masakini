@@ -1,10 +1,6 @@
 'use client';
 
-/**
- * Penghubung antara halaman (route) Next.js dan komponen tampilan asli.
- * Setiap screen mengambil data & aksi dari MasakiniProvider (Supabase).
- */
-import { useRouter } from 'next/navigation';
+import { useDashboardNav } from '@/components/DashboardShell';
 import { DataPemesananView } from '@/components/DataPemesananView';
 import { KelolaMenuView } from '@/components/KelolaMenuView';
 import { LaporanView } from '@/components/LaporanView';
@@ -16,7 +12,7 @@ import { useMasakini } from '@/components/providers/MasakiniProvider';
 import type { NavSection } from '@/types/masakini';
 
 export function OverviewScreen() {
-  const router = useRouter();
+  const { navigateToSection } = useDashboardNav();
   const { currentUser, menus, orders, expenses } = useMasakini();
   return (
     <OverviewView
@@ -24,21 +20,45 @@ export function OverviewScreen() {
       menus={menus}
       orders={orders}
       expenses={expenses}
-      onNavigate={(section: NavSection) => router.push(`/${section}`)}
+      onNavigate={(section: NavSection) => navigateToSection(section)}
     />
   );
 }
 
 export function PendataanPemesananScreen() {
-  const router = useRouter();
-  const { currentUser, menus, orders, saveOrder } = useMasakini();
+  const { navigateToSection } = useDashboardNav();
+  const {
+    currentUser,
+    menus,
+    orders,
+    orderDraft,
+    parkedDrafts,
+    isCatalogLoading,
+    refreshCatalog,
+    updateOrderDraft,
+    clearOrderDraft,
+    parkCurrentDraft,
+    restoreParkedDraft,
+    deleteParkedDraft,
+    saveOrder,
+  } = useMasakini();
+
   return (
     <PendataanPemesananView
       user={currentUser}
       menus={menus}
       ordersCount={orders.length}
+      orderDraft={orderDraft}
+      parkedDrafts={parkedDrafts}
+      isCatalogLoading={isCatalogLoading}
+      onRefreshCatalog={refreshCatalog}
+      onUpdateDraft={updateOrderDraft}
+      onClearDraft={clearOrderDraft}
+      onParkDraft={parkCurrentDraft}
+      onRestoreParkedDraft={restoreParkedDraft}
+      onDeleteParkedDraft={deleteParkedDraft}
       onSaveOrder={saveOrder}
-      onGoToOrders={() => router.push('/daftar-pesanan')}
+      onGoToOrders={() => navigateToSection('daftar-pesanan')}
     />
   );
 }
@@ -76,11 +96,21 @@ export function LaporanScreen() {
 }
 
 export function KelolaMenuScreen() {
-  const { menus, addMenu, updateMenu, deleteMenu, triggerCreateMenu, setTriggerCreateMenu } =
-    useMasakini();
+  const {
+    menus,
+    isCatalogLoading,
+    refreshCatalog,
+    addMenu,
+    updateMenu,
+    deleteMenu,
+    triggerCreateMenu,
+    setTriggerCreateMenu,
+  } = useMasakini();
   return (
     <KelolaMenuView
       menus={menus}
+      isCatalogLoading={isCatalogLoading}
+      onRefreshCatalog={refreshCatalog}
       onAddMenu={addMenu}
       onUpdateMenu={updateMenu}
       onDeleteMenu={deleteMenu}

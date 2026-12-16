@@ -10,20 +10,20 @@ export default function DashboardError({
   reset: () => void;
 }) {
   return (
-    <div className="max-w-lg mx-auto mt-16 bg-white border border-[#E6DDD0] rounded-xl p-8 text-center space-y-4">
-      <div className="w-12 h-12 mx-auto rounded-full bg-[#FDF2F2] flex items-center justify-center">
-        <AlertCircle className="w-6 h-6 text-[#9E2A2B]" />
+    <div className="max-w-lg mx-auto mt-16 bg-white border border-[#EBDAD6] rounded-2xl p-8 text-center space-y-4 shadow-sm">
+      <div className="w-12 h-12 mx-auto rounded-full bg-[#FDECEB] flex items-center justify-center">
+        <AlertCircle aria-hidden="true" className="w-6 h-6 text-[#D5211E]" />
       </div>
-      <h2 className="font-display text-xl font-semibold text-[#2B0A11]">Terjadi kesalahan</h2>
-      <p className="text-xs text-[#755057] leading-relaxed">
+      <h2 className="font-display text-xl font-semibold text-[#1C0A0A]">Terjadi kesalahan</h2>
+      <p className="text-xs text-[#664848] leading-relaxed">
         {error.message || 'Data tidak dapat dimuat. Periksa koneksi ke Supabase lalu coba lagi.'}
       </p>
       <button
         type="button"
         onClick={reset}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#5C1624] hover:bg-[#47101B] text-[#FAF6F0] text-xs font-semibold border border-[#C99A3E]/40 cursor-pointer"
+        className="min-h-10 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#D5211E] hover:bg-[#B81B18] text-white text-xs font-semibold cursor-pointer"
       >
-        <RotateCcw className="w-3.5 h-3.5 text-[#DEC078]" />
+        <RotateCcw aria-hidden="true" className="w-3.5 h-3.5 text-white" />
         Coba Lagi
       </button>
     </div>

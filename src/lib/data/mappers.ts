@@ -136,7 +136,7 @@ export function mapOrder(row: OrderRow): Order {
     namaPelanggan: row.nama_pelanggan,
     nomorMeja: row.nomor_meja,
     tipe: row.tipe,
-    metodePembayaran: row.metode_pembayaran,
+    metodePembayaran: 'Tunai',
     catatan: row.catatan,
     items,
     totalHarga: row.total_harga,

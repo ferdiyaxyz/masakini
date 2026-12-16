@@ -35,7 +35,7 @@ export type OrderStatus = 'Menunggu' | 'Diproses' | 'Siap Saji' | 'Selesai';
 
 export type OrderType = 'Dine-in' | 'Takeaway';
 
-export type PaymentMethod = 'Tunai' | 'QRIS' | 'Transfer / EDC';
+export type PaymentMethod = 'Tunai';
 
 export interface OrderItem {
   menuId: string;
@@ -63,6 +63,20 @@ export interface Order {
   totalHpp: number;
   status: OrderStatus;
   dibuatOleh: string;
+}
+
+export interface OrderDraft {
+  step: 1 | 2;
+  cartItems: OrderItem[];
+  namaPelanggan: string;
+  catatanUmum: string;
+  uangDiterima: string;
+  updatedAt: string;
+}
+
+export interface ParkedOrderDraft extends OrderDraft {
+  id: string;
+  label: string;
 }
 
 export type ExpenseCategory = 'Bahan Baku' | 'Bumbu & Rempah' | 'Minuman & Susu' | 'Kemasan & Gas';
