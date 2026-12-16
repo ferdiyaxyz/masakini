@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
   Edit3,
@@ -37,6 +38,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   externalOpenCreate,
   onConsumeExternalOpenCreate,
 }) => {
+  const [isMounted, setIsMounted] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'Semua' | MenuCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
@@ -55,23 +57,47 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   const [tersedia, setTersedia] = useState(true);
   const [foto, setFoto] = useState('');
 
-  React.useEffect(() => {
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const openCreateModal = useCallback(() => {
+    setEditingItem(null);
+    setNama('');
+    setKategori('Makanan');
+    setHargaJual('');
+    setHpp('');
+    setDeskripsi('');
+    setTersedia(true);
+    setFoto('');
+    setIsModalOpen(true);
+  }, []);
+
+  useEffect(() => {
     if (externalOpenCreate) {
       openCreateModal();
       onConsumeExternalOpenCreate?.();
     }
-  }, [externalOpenCreate]);
+  }, [externalOpenCreate, openCreateModal, onConsumeExternalOpenCreate]);
 
   useEffect(() => {
     if (!isModalOpen && !deletingItem) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsModalOpen(false);
         setDeletingItem(null);
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isModalOpen, deletingItem]);
 
   const filteredMenus = useMemo(() => {
@@ -83,18 +109,6 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
       return matchCat && matchSearch;
     });
   }, [menus, categoryFilter, searchQuery]);
-
-  const openCreateModal = () => {
-    setEditingItem(null);
-    setNama('');
-    setKategori('Makanan');
-    setHargaJual('');
-    setHpp('');
-    setDeskripsi('');
-    setTersedia(true);
-    setFoto('');
-    setIsModalOpen(true);
-  };
 
   const openEditModal = (item: MenuItem) => {
     setEditingItem(item);
@@ -168,6 +182,222 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   const previewSell = Number(hargaJual) || 0;
   const previewHpp = Number(hpp) || 0;
   const previewMargin = previewSell - previewHpp;
+
+  const modalContent = (
+    <>
+      {/* Add / Edit Menu Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-lg overflow-hidden shadow-xl">
+            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-lg font-semibold">
+                  {editingItem ? 'Ubah Menu Masakini' : 'Tambah Menu Baru'}
+                </h3>
+                <p className="text-xs text-[#F5D5D3]">
+                  Isi detail nama, kategori, harga jual, dan modal HPP per porsi
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                aria-label="Tutup form menu"
+                className="p-1 text-[#EBDAD6] hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                  Nama Menu <span className="text-[#9E2A2B]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  placeholder="Contoh: Ayam Geprek Sambal Matah"
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                    Kategori
+                  </label>
+                  <select
+                    value={kategori}
+                    onChange={(e) => setKategori(e.target.value as MenuCategory)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                  >
+                    <option value="Makanan">Makanan</option>
+                    <option value="Minuman">Minuman</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                    Status Ketersediaan
+                  </label>
+                  <select
+                    value={tersedia ? 'tersedia' : 'habis'}
+                    onChange={(e) => setTersedia(e.target.value === 'tersedia')}
+                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                  >
+                    <option value="tersedia">Tersedia</option>
+                    <option value="habis">Habis</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                    Harga Jual (Rp) <span className="text-[#9E2A2B]">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={500}
+                    step={500}
+                    value={hargaJual}
+                    onChange={(e) => setHargaJual(e.target.value)}
+                    placeholder="25000"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                    HPP / Modal (Rp)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={hpp}
+                    onChange={(e) => setHpp(e.target.value)}
+                    placeholder="11000"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                  />
+                </div>
+              </div>
+
+              {previewSell > 0 && (
+                <div className="px-4 py-2.5 rounded-lg bg-[#FDECEB] border border-[#F5D5D3]/60 flex items-center justify-between text-xs">
+                  <span className="text-[#664848]">Estimasi Selisih Margin per Porsi</span>
+                  <span className="font-mono-num font-semibold text-[#B81B18]">
+                    {formatRupiah(previewMargin)} (
+                    {Math.round((previewMargin / previewSell) * 100)}%)
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1.5">
+                  Foto Menu
+                </label>
+                <div className="flex items-center gap-4">
+                  <div className="w-24 h-18 rounded-lg overflow-hidden border border-[#DFC4BE] shrink-0">
+                    <MenuPhoto
+                      src={foto || undefined}
+                      alt={nama || 'Preview menu'}
+                      kategori={kategori}
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5ECEA] hover:bg-[#EBDAD6] border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] cursor-pointer transition-colors">
+                      <ImagePlus className="w-3.5 h-3.5 text-[#B81B18]" />
+                      <span>Pilih Foto dari Perangkat</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoFileChange}
+                        className="sr-only"
+                      />
+                    </label>
+                    {foto && (
+                      <button
+                        type="button"
+                        onClick={() => setFoto('')}
+                        className="block text-[11px] font-medium text-[#9E2A2B] hover:underline cursor-pointer"
+                      >
+                        Hapus foto
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                  Deskripsi Singkat
+                </label>
+                <textarea
+                  rows={2}
+                  value={deskripsi}
+                  onChange={(e) => setDeskripsi(e.target.value)}
+                  placeholder="Keterangan singkat komposisi menu"
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-xs font-semibold border border-[#D5211E]/40 cursor-pointer"
+                >
+                  {editingItem ? 'Simpan Perubahan' : 'Simpan Menu'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Menu Confirmation */}
+      {deletingItem && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-sm p-6 space-y-4 shadow-xl">
+            <h3 className="font-display text-lg font-semibold text-[#1C0A0A]">
+              Hapus Menu &ldquo;{deletingItem.nama}&rdquo;?
+            </h3>
+            <p className="text-xs text-[#664848] leading-relaxed">
+              Menu ini akan dihapus dari daftar katalog pemesanan aktif. Data pesanan lama tetap
+              tersimpan di riwayat laporan.
+            </p>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeletingItem(null)}
+                className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 rounded-lg bg-[#9E2A2B] hover:bg-[#7A1C1D] text-white text-xs font-semibold cursor-pointer"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-6">
@@ -377,217 +607,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         </div>
       </div>
 
-      {/* Add / Edit Menu Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
-              <div>
-                <h3 className="font-display text-lg font-semibold">
-                  {editingItem ? 'Ubah Menu Masakini' : 'Tambah Menu Baru'}
-                </h3>
-                <p className="text-xs text-[#F5D5D3]">
-                  Isi detail nama, kategori, harga jual, dan modal HPP per porsi
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Tutup form menu"
-                className="p-1 text-[#EBDAD6] hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
-                  Nama Menu <span className="text-[#9E2A2B]">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nama}
-                  onChange={(e) => setNama(e.target.value)}
-                  placeholder="Contoh: Ayam Geprek Sambal Matah"
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
-                    Kategori
-                  </label>
-                  <select
-                    value={kategori}
-                    onChange={(e) => setKategori(e.target.value as MenuCategory)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
-                  >
-                    <option value="Makanan">Makanan</option>
-                    <option value="Minuman">Minuman</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
-                    Status Ketersediaan
-                  </label>
-                  <select
-                    value={tersedia ? 'tersedia' : 'habis'}
-                    onChange={(e) => setTersedia(e.target.value === 'tersedia')}
-                    className="w-full px-3 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
-                  >
-                    <option value="tersedia">Tersedia</option>
-                    <option value="habis">Habis</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
-                    Harga Jual (Rp) <span className="text-[#9E2A2B]">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min={500}
-                    step={500}
-                    value={hargaJual}
-                    onChange={(e) => setHargaJual(e.target.value)}
-                    placeholder="25000"
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
-                    HPP / Modal (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={500}
-                    value={hpp}
-                    onChange={(e) => setHpp(e.target.value)}
-                    placeholder="11000"
-                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
-                  />
-                </div>
-              </div>
-
-              {previewSell > 0 && (
-                <div className="px-4 py-2.5 rounded-lg bg-[#FDECEB] border border-[#F5D5D3]/60 flex items-center justify-between text-xs">
-                  <span className="text-[#664848]">Estimasi Selisih Margin per Porsi</span>
-                  <span className="font-mono-num font-semibold text-[#B81B18]">
-                    {formatRupiah(previewMargin)} (
-                    {Math.round((previewMargin / previewSell) * 100)}%)
-                  </span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1.5">
-                  Foto Menu
-                </label>
-                <div className="flex items-center gap-4">
-                  <div className="w-24 h-18 rounded-lg overflow-hidden border border-[#DFC4BE] shrink-0">
-                    <MenuPhoto
-                      src={foto || undefined}
-                      alt={nama || 'Preview menu'}
-                      kategori={kategori}
-                      className="w-full h-full"
-                    />
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5ECEA] hover:bg-[#EBDAD6] border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] cursor-pointer transition-colors">
-                      <ImagePlus className="w-3.5 h-3.5 text-[#B81B18]" />
-                      <span>Pilih Foto dari Perangkat</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handlePhotoFileChange}
-                        className="sr-only"
-                      />
-                    </label>
-                    {foto && (
-                      <button
-                        type="button"
-                        onClick={() => setFoto('')}
-                        className="block text-[11px] font-medium text-[#9E2A2B] hover:underline cursor-pointer"
-                      >
-                        Hapus foto
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
-                  Deskripsi Singkat
-                </label>
-                <textarea
-                  rows={2}
-                  value={deskripsi}
-                  onChange={(e) => setDeskripsi(e.target.value)}
-                  placeholder="Keterangan singkat komposisi menu"
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-xs font-semibold border border-[#D5211E]/40 cursor-pointer"
-                >
-                  {editingItem ? 'Simpan Perubahan' : 'Simpan Menu'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Menu Confirmation */}
-      {deletingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-sm p-6 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-[#1C0A0A]">
-              Hapus Menu "{deletingItem.nama}"?
-            </h3>
-            <p className="text-xs text-[#664848] leading-relaxed">
-              Menu ini akan dihapus dari daftar katalog pemesanan aktif. Data pesanan lama tetap
-              tersimpan di riwayat laporan.
-            </p>
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setDeletingItem(null)}
-                className="px-4 py-2 rounded-lg border border-[#DFC4BE] text-xs font-semibold text-[#1C0A0A] hover:bg-[#FBF8F6] cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-lg bg-[#9E2A2B] hover:bg-[#7A1C1D] text-white text-xs font-semibold cursor-pointer"
-              >
-                Ya, Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {isMounted && createPortal(modalContent, document.body)}
     </div>
   );
 };
