@@ -21,8 +21,8 @@ interface KelolaMenuViewProps {
   menus: MenuItem[];
   isCatalogLoading?: boolean;
   onRefreshCatalog?: () => Promise<void>;
-  onAddMenu: (menu: MenuItem) => void;
-  onUpdateMenu: (id: string, updated: Partial<MenuItem>) => void;
+  onAddMenu: (menu: MenuItem) => Promise<boolean> | void;
+  onUpdateMenu: (id: string, updated: Partial<MenuItem>) => Promise<boolean> | void;
   onDeleteMenu: (id: string) => void;
   externalOpenCreate?: boolean;
   onConsumeExternalOpenCreate?: () => void;
@@ -127,23 +127,64 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFoto(reader.result);
+
+    const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+    const maxBytes = 4.5 * 1024 * 1024;
+
+    const readRaw = () => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setFoto(reader.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // Jika format standar & ukuran <= 4.5 MB, langsung pakai file asli tanpa kompresi
+    if (allowedMimes.has(file.type) && file.size <= maxBytes) {
+      readRaw();
+      return;
+    }
+
+    // Jika ukuran > 4.5 MB atau format non-standar (mis. AVIF/BMP), konversi ke JPEG tajam max 1600px
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setFoto(canvas.toDataURL('image/jpeg', 0.92));
+        } else {
+          readRaw();
+        }
+      } finally {
+        URL.revokeObjectURL(objectUrl);
       }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      readRaw();
+    };
+    img.src = objectUrl;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numericPrice = Math.max(0, Number(hargaJual) || 0);
     const numericHpp = Math.max(0, Number(hpp) || 0);
     if (!nama.trim() || numericPrice <= 0) return;
 
+    setIsModalOpen(false);
+
     if (editingItem) {
-      onUpdateMenu(editingItem.id, {
+      const ok = await onUpdateMenu(editingItem.id, {
         nama: nama.trim(),
         kategori,
         hargaJual: numericPrice,
@@ -152,7 +193,9 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         tersedia,
         foto: foto.trim() || undefined,
       });
-      setFeedbackMsg(`Menu "${nama.trim()}" berhasil diperbarui`);
+      if (ok !== false) {
+        setFeedbackMsg(`Menu "${nama.trim()}" berhasil diperbarui`);
+      }
     } else {
       const existingCodes = menus.map((m) => m.kode);
       const newItem: MenuItem = {
@@ -166,11 +209,11 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         tersedia,
         foto: foto.trim() || undefined,
       };
-      onAddMenu(newItem);
-      setFeedbackMsg(`Menu baru "${newItem.nama}" berhasil ditambahkan`);
+      const ok = await onAddMenu(newItem);
+      if (ok !== false) {
+        setFeedbackMsg(`Menu baru "${newItem.nama}" berhasil ditambahkan`);
+      }
     }
-
-    setIsModalOpen(false);
   };
 
   const handleConfirmDelete = () => {

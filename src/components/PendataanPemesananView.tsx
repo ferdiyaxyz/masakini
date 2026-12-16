@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   Archive,
@@ -65,6 +66,7 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
   onSaveOrder,
   onGoToOrders,
 }) => {
+  const [isMounted, setIsMounted] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'Semua' | MenuCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -87,7 +89,17 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
   const activeStep: 1 | 2 | 3 = completedOrder ? 3 : orderDraft.step;
 
   useEffect(() => {
-    if (!activeModalMenu && !showCartDetailModal) return;
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!activeModalMenu && !showCartDetailModal) {
+      document.body.style.removeProperty('overflow');
+      return;
+    }
+
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setActiveModalMenu(null);
@@ -95,7 +107,10 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.removeProperty('overflow');
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [activeModalMenu, showCartDetailModal]);
 
   const setStep = (nextStep: 1 | 2) => {
@@ -593,7 +608,7 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
                             src={menu.foto}
                             alt={menu.nama}
                             kategori={menu.kategori}
-                            className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]"
+                            className="w-full h-full"
                           />
                         </div>
 
@@ -1235,223 +1250,235 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
         </div>
       )}
 
-      {showCartDetailModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="mobile-cart-title"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#1C0A0A]/60 backdrop-blur-[2px]"
-        >
-          <div className="bg-white border border-[#EBDAD6] rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
-              <div>
-                <h3 id="mobile-cart-title" className="font-display text-lg font-semibold">
-                  Detail Pesanan Dipilih
-                </h3>
-                <p className="text-xs text-[#F5D5D3]">
-                  {cartItems.length} menu · {totalQty} porsi
-                </p>
+      {isMounted &&
+        showCartDetailModal &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-cart-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowCartDetailModal(false);
+            }}
+            className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#1C0A0A]/60 backdrop-blur-[2px] overflow-y-auto"
+          >
+            <div className="bg-white border border-[#EBDAD6] rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden shadow-2xl sm:my-auto">
+              <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between shrink-0">
+                <div>
+                  <h3 id="mobile-cart-title" className="font-display text-lg font-semibold">
+                    Detail Pesanan Dipilih
+                  </h3>
+                  <p className="text-xs text-[#F5D5D3]">
+                    {cartItems.length} menu · {totalQty} porsi
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCartDetailModal(false)}
+                  aria-label="Tutup detail pesanan"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-md text-[#EBDAD6] hover:text-white cursor-pointer"
+                >
+                  <X aria-hidden="true" className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCartDetailModal(false)}
-                aria-label="Tutup detail pesanan"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-md text-[#EBDAD6] hover:text-white cursor-pointer"
-              >
-                <X aria-hidden="true" className="w-5 h-5" />
-              </button>
-            </div>
 
-            <div className="p-5 divide-y divide-[#EBDAD6] overflow-y-auto flex-1">
-              {cartItems.map((item) => {
-                const matchedMenu = menus.find((m) => m.id === item.menuId);
-                return (
-                  <div
-                    key={item.menuId}
-                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-12 h-10 rounded-md overflow-hidden border border-[#EBDAD6] shrink-0">
-                        <MenuPhoto
-                          src={matchedMenu?.foto}
-                          alt={item.nama}
-                          kategori={item.kategori}
-                          className="w-full h-full"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#1C0A0A] truncate">
-                          {item.nama}
-                        </p>
-                        <p className="font-mono-num text-[11px] text-[#664848]">
-                          {formatRupiah(item.hargaJual)} × {item.qty} ={' '}
-                          <span className="font-semibold text-[#B81B18]">
-                            {formatRupiah(item.hargaJual * item.qty)}
-                          </span>
-                        </p>
-                        {item.catatanItem && (
-                          <p className="text-[11px] text-[#B81B18]">
-                            Catatan: {item.catatanItem}
+              <div className="p-5 divide-y divide-[#EBDAD6] overflow-y-auto flex-1">
+                {cartItems.map((item) => {
+                  const matchedMenu = menus.find((m) => m.id === item.menuId);
+                  return (
+                    <div
+                      key={item.menuId}
+                      className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-10 rounded-md overflow-hidden border border-[#EBDAD6] shrink-0">
+                          <MenuPhoto
+                            src={matchedMenu?.foto}
+                            alt={item.nama}
+                            kategori={item.kategori}
+                            className="w-full h-full"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#1C0A0A] truncate">
+                            {item.nama}
                           </p>
-                        )}
+                          <p className="font-mono-num text-[11px] text-[#664848]">
+                            {formatRupiah(item.hargaJual)} × {item.qty} ={' '}
+                            <span className="font-semibold text-[#B81B18]">
+                              {formatRupiah(item.hargaJual * item.qty)}
+                            </span>
+                          </p>
+                          {item.catatanItem && (
+                            <p className="text-[11px] text-[#B81B18]">
+                              Catatan: {item.catatanItem}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          aria-label={`Kurangi ${item.nama}`}
+                          onClick={() => updateCartQty(item.menuId, -1)}
+                          className="w-8 h-8 rounded border border-[#DFC4BE] flex items-center justify-center cursor-pointer"
+                        >
+                          <Minus aria-hidden="true" className="w-3 h-3" />
+                        </button>
+                        <span className="font-mono-num text-xs font-semibold w-5 text-center">
+                          {item.qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Tambah ${item.nama}`}
+                          onClick={() => updateCartQty(item.menuId, 1)}
+                          className="w-8 h-8 rounded border border-[#DFC4BE] flex items-center justify-center cursor-pointer"
+                        >
+                          <Plus aria-hidden="true" className="w-3 h-3" />
+                        </button>
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        aria-label={`Kurangi ${item.nama}`}
-                        onClick={() => updateCartQty(item.menuId, -1)}
-                        className="w-8 h-8 rounded border border-[#DFC4BE] flex items-center justify-center cursor-pointer"
-                      >
-                        <Minus aria-hidden="true" className="w-3 h-3" />
-                      </button>
-                      <span className="font-mono-num text-xs font-semibold w-5 text-center">
-                        {item.qty}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Tambah ${item.nama}`}
-                        onClick={() => updateCartQty(item.menuId, 1)}
-                        className="w-8 h-8 rounded border border-[#DFC4BE] flex items-center justify-center cursor-pointer"
-                      >
-                        <Plus aria-hidden="true" className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="p-5 bg-[#FBF8F6] border-t border-[#EBDAD6] space-y-3">
-              <div className="flex items-center justify-between text-sm font-semibold text-[#1C0A0A]">
-                <span>Total Sementara</span>
-                <span className="font-mono-num text-lg text-[#B81B18]">
-                  {formatRupiah(totalHarga)}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleParkCurrentDraft}
-                  className="min-h-10 py-2.5 px-3 rounded-lg border border-[#D5211E] bg-white text-xs font-semibold text-[#B81B18] cursor-pointer"
-                >
-                  Simpan Sementara
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCartDetailModal(false);
-                    setStep(2);
-                  }}
-                  className="min-h-10 py-2.5 px-3 rounded-lg bg-[#B81B18] text-[#FBF8F6] text-xs font-semibold cursor-pointer"
-                >
-                  Lanjut Pembayaran
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeModalMenu && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-menu-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C0A0A]/60 backdrop-blur-[2px]"
-        >
-          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-md overflow-hidden">
-            <div className="relative aspect-[4/3] w-full bg-[#F5ECEA]">
-              <MenuPhoto
-                src={activeModalMenu.foto}
-                alt={activeModalMenu.nama}
-                kategori={activeModalMenu.kategori}
-                className="w-full h-full"
-              />
-              <button
-                type="button"
-                onClick={() => setActiveModalMenu(null)}
-                aria-label="Tutup detail menu"
-                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-[#1C0A0A]/80 text-[#FBF8F6] hover:bg-[#1C0A0A] flex items-center justify-center cursor-pointer"
-              >
-                <X aria-hidden="true" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleConfirmModalItem} className="p-6 space-y-5">
-              <div>
-                <p className="text-xs text-[#B81B18] font-medium">
-                  {activeModalMenu.kode} · {activeModalMenu.kategori}
-                </p>
-                <h3
-                  id="modal-menu-title"
-                  className="font-display text-xl font-semibold text-[#1C0A0A] mt-0.5"
-                >
-                  {activeModalMenu.nama}
-                </h3>
-                <p className="text-xs text-[#664848] mt-1">
-                  {activeModalMenu.deskripsi}
-                </p>
-                <p className="font-mono-num text-base font-semibold text-[#B81B18] mt-2">
-                  {formatRupiah(activeModalMenu.hargaJual)}
-                </p>
+                  );
+                })}
               </div>
 
-              <div>
-                <label
-                  htmlFor="modal-item-note"
-                  className="block text-xs font-semibold text-[#1C0A0A] mb-1.5"
-                >
-                  Catatan Menu (Opsional)
-                </label>
-                <input
-                  id="modal-item-note"
-                  type="text"
-                  value={modalNote}
-                  onChange={(e) => setModalNote(e.target.value)}
-                  placeholder="Contoh: Pedas sedang, tanpa bawang"
-                  className="w-full min-h-10 px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-xs text-[#1C0A0A] placeholder:text-[#664848]/75 focus:border-[#B81B18]"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-xs font-semibold text-[#1C0A0A]">Jumlah Porsi</span>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                    aria-label="Kurangi jumlah"
-                    className="w-9 h-9 rounded-lg border border-[#DFC4BE] bg-[#FBF8F6] hover:bg-[#F5ECEA] flex items-center justify-center text-[#1C0A0A] cursor-pointer"
-                  >
-                    <Minus aria-hidden="true" className="w-4 h-4" />
-                  </button>
-                  <span className="font-mono-num text-base font-semibold w-6 text-center text-[#1C0A0A]">
-                    {modalQty}
+              <div className="p-5 bg-[#FBF8F6] border-t border-[#EBDAD6] space-y-3 shrink-0">
+                <div className="flex items-center justify-between text-sm font-semibold text-[#1C0A0A]">
+                  <span>Total Sementara</span>
+                  <span className="font-mono-num text-lg text-[#B81B18]">
+                    {formatRupiah(totalHarga)}
                   </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setModalQty((q) => q + 1)}
-                    aria-label="Tambah jumlah"
-                    className="w-9 h-9 rounded-lg bg-[#B81B18] text-[#FBF8F6] hover:bg-[#26090A] flex items-center justify-center cursor-pointer"
+                    onClick={handleParkCurrentDraft}
+                    className="min-h-10 py-2.5 px-3 rounded-lg border border-[#D5211E] bg-white text-xs font-semibold text-[#B81B18] cursor-pointer"
                   >
-                    <Plus aria-hidden="true" className="w-4 h-4" />
+                    Simpan Sementara
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCartDetailModal(false);
+                      setStep(2);
+                    }}
+                    className="min-h-10 py-2.5 px-3 rounded-lg bg-[#B81B18] text-[#FBF8F6] text-xs font-semibold cursor-pointer"
+                  >
+                    Lanjut Pembayaran
                   </button>
                 </div>
               </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
-              <button
-                type="submit"
-                className="w-full min-h-11 py-3 px-4 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-sm font-semibold border border-[#D5211E]/40 transition-colors cursor-pointer"
-              >
-                {cartItems.some((i) => i.menuId === activeModalMenu.id)
-                  ? `Perbarui Pesanan · ${formatRupiah(activeModalMenu.hargaJual * modalQty)}`
-                  : `Tambah ke Pesanan · ${formatRupiah(activeModalMenu.hargaJual * modalQty)}`}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      {isMounted &&
+        activeModalMenu &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-menu-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveModalMenu(null);
+            }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#1C0A0A]/60 backdrop-blur-[2px] overflow-y-auto"
+          >
+            <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl my-auto">
+              <div className="relative h-44 sm:h-52 w-full bg-[#F5ECEA] shrink-0">
+                <MenuPhoto
+                  src={activeModalMenu.foto}
+                  alt={activeModalMenu.nama}
+                  kategori={activeModalMenu.kategori}
+                  className="w-full h-full"
+                />
+                <button
+                  type="button"
+                  onClick={() => setActiveModalMenu(null)}
+                  aria-label="Tutup detail menu"
+                  className="absolute top-3 right-3 w-9 h-9 rounded-full bg-[#1C0A0A]/80 text-[#FBF8F6] hover:bg-[#1C0A0A] flex items-center justify-center cursor-pointer"
+                >
+                  <X aria-hidden="true" className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmModalItem} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+                <div>
+                  <p className="text-xs text-[#B81B18] font-medium">
+                    {activeModalMenu.kode} · {activeModalMenu.kategori}
+                  </p>
+                  <h3
+                    id="modal-menu-title"
+                    className="font-display text-xl font-semibold text-[#1C0A0A] mt-0.5"
+                  >
+                    {activeModalMenu.nama}
+                  </h3>
+                  <p className="text-xs text-[#664848] mt-1">
+                    {activeModalMenu.deskripsi}
+                  </p>
+                  <p className="font-mono-num text-base font-semibold text-[#B81B18] mt-2">
+                    {formatRupiah(activeModalMenu.hargaJual)}
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-item-note"
+                    className="block text-xs font-semibold text-[#1C0A0A] mb-1.5"
+                  >
+                    Catatan Menu (Opsional)
+                  </label>
+                  <input
+                    id="modal-item-note"
+                    type="text"
+                    value={modalNote}
+                    onChange={(e) => setModalNote(e.target.value)}
+                    placeholder="Contoh: Pedas sedang, tanpa bawang"
+                    className="w-full min-h-10 px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] text-xs text-[#1C0A0A] placeholder:text-[#664848]/75 focus:border-[#B81B18]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-semibold text-[#1C0A0A]">Jumlah Porsi</span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => Math.max(1, q - 1))}
+                      aria-label="Kurangi jumlah"
+                      className="w-9 h-9 rounded-lg border border-[#DFC4BE] bg-[#FBF8F6] hover:bg-[#F5ECEA] flex items-center justify-center text-[#1C0A0A] cursor-pointer"
+                    >
+                      <Minus aria-hidden="true" className="w-4 h-4" />
+                    </button>
+                    <span className="font-mono-num text-base font-semibold w-6 text-center text-[#1C0A0A]">
+                      {modalQty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setModalQty((q) => q + 1)}
+                      aria-label="Tambah jumlah"
+                      className="w-9 h-9 rounded-lg bg-[#B81B18] text-[#FBF8F6] hover:bg-[#26090A] flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus aria-hidden="true" className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-11 py-3 px-4 rounded-lg bg-[#B81B18] hover:bg-[#26090A] text-[#FBF8F6] text-sm font-semibold border border-[#D5211E]/40 transition-colors cursor-pointer"
+                >
+                  {cartItems.some((i) => i.menuId === activeModalMenu.id)
+                    ? `Perbarui Pesanan · ${formatRupiah(activeModalMenu.hargaJual * modalQty)}`
+                    : `Tambah ke Pesanan · ${formatRupiah(activeModalMenu.hargaJual * modalQty)}`}
+                </button>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

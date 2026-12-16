@@ -17,6 +17,7 @@ import { updateOrderStatus } from '@/lib/actions/orders';
 import {
   ORDER_SELECT,
   expenseToRow,
+  isUuid,
   mapExpense,
   mapMenu,
   mapOrder,
@@ -71,8 +72,8 @@ interface MasakiniContextValue {
   restoreParkedDraft: (draftId: string) => void;
   deleteParkedDraft: (draftId: string) => void;
 
-  addMenu: (menu: MenuItem) => Promise<void>;
-  updateMenu: (id: string, updated: Partial<MenuItem>) => Promise<void>;
+  addMenu: (menu: MenuItem) => Promise<boolean>;
+  updateMenu: (id: string, updated: Partial<MenuItem>) => Promise<boolean>;
   deleteMenu: (id: string) => Promise<void>;
 
   saveOrder: (order: Order) => Promise<Order | null>;
@@ -108,9 +109,40 @@ interface MasakiniProviderProps {
   children: React.ReactNode;
 }
 
-async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const res = await fetch(dataUrl);
-  return res.blob();
+const ALLOWED_PHOTO_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB sesuai batas bucket menu-photos
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx === -1) {
+    throw new Error('Format data foto tidak valid');
+  }
+  const header = dataUrl.slice(0, commaIdx);
+  const base64 = dataUrl.slice(commaIdx + 1);
+  const mimeMatch = header.match(/data:([^;]+);base64/i);
+  const mime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+function formatErrorMessage(error: unknown): string {
+  if (!error) return 'Terjadi kesalahan tidak diketahui';
+  if (typeof error === 'string') return error;
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'object') {
+    const e = error as Record<string, unknown>;
+    const parts = [e.message, e.error_description, e.error, e.details, e.hint]
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+    if (parts.length > 0) return parts.join(' — ');
+    if (typeof e.statusCode === 'number' || typeof e.status === 'number') {
+      return `HTTP ${e.statusCode ?? e.status}`;
+    }
+  }
+  return 'Gagal memproses permintaan ke server';
 }
 
 function nowTimeWib(): string {
@@ -350,11 +382,8 @@ export function MasakiniProvider({
   }, []);
 
   const reportError = useCallback((prefix: string, error: unknown) => {
-    const message =
-      error && typeof error === 'object' && 'message' in error
-        ? String((error as { message: unknown }).message)
-        : String(error);
-    console.error(prefix, error);
+    const message = formatErrorMessage(error);
+    console.warn(`${prefix}: ${message}`);
     setErrorMsg(`${prefix}: ${message}`);
   }, []);
 
@@ -444,7 +473,15 @@ export function MasakiniProvider({
   const uploadPhotoIfNeeded = useCallback(
     async (foto: string | undefined): Promise<string | undefined> => {
       if (!foto || !foto.startsWith('data:')) return foto;
-      const blob = await dataUrlToBlob(foto);
+      const blob = dataUrlToBlob(foto);
+      if (blob.size > MAX_PHOTO_BYTES) {
+        throw new Error('Ukuran foto melebihi batas maksimal 5 MB');
+      }
+      if (!ALLOWED_PHOTO_MIMES.has(blob.type)) {
+        throw new Error(
+          `Format foto "${blob.type || 'tidak dikenal'}" tidak didukung (gunakan JPG, PNG, atau WebP)`
+        );
+      }
       const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
       const path = `${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage
@@ -457,10 +494,10 @@ export function MasakiniProvider({
   );
 
   const addMenu = useCallback(
-    async (menu: MenuItem) => {
+    async (menu: MenuItem): Promise<boolean> => {
       const tempId = `temp-${crypto.randomUUID()}`;
       setMenus((prev) => [{ ...menu, id: tempId }, ...prev]);
-      await runWithSync('Menyimpan menu baru...', async () => {
+      return runWithSync('Menyimpan menu baru...', async () => {
         try {
           const foto = await uploadPhotoIfNeeded(menu.foto);
           const { data, error } = await supabase
@@ -470,9 +507,11 @@ export function MasakiniProvider({
             .single<MenuRow>();
           if (error) throw error;
           setMenus((prev) => prev.map((m) => (m.id === tempId ? mapMenu(data) : m)));
+          return true;
         } catch (err) {
           setMenus((prev) => prev.filter((m) => m.id !== tempId));
           reportError('Gagal menambahkan menu', err);
+          return false;
         }
       });
     },
@@ -480,9 +519,13 @@ export function MasakiniProvider({
   );
 
   const updateMenu = useCallback(
-    async (id: string, updated: Partial<MenuItem>) => {
+    async (id: string, updated: Partial<MenuItem>): Promise<boolean> => {
+      if (!isUuid(id)) {
+        reportError('Gagal memperbarui menu', 'Menu masih dalam proses penyimpanan, coba sesaat lagi');
+        return false;
+      }
       setMenus((prev) => prev.map((m) => (m.id === id ? { ...m, ...updated } : m)));
-      await runWithSync('Memperbarui data menu...', async () => {
+      return runWithSync('Memperbarui data menu...', async () => {
         try {
           const patch = { ...updated };
           if ('foto' in updated) patch.foto = await uploadPhotoIfNeeded(updated.foto);
@@ -494,9 +537,11 @@ export function MasakiniProvider({
             .single<MenuRow>();
           if (error) throw error;
           setMenus((prev) => prev.map((m) => (m.id === id ? mapMenu(data) : m)));
+          return true;
         } catch (err) {
           reportError('Gagal memperbarui menu', err);
           refetchMenus();
+          return false;
         }
       });
     },

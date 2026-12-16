@@ -69,13 +69,12 @@ export const MenuPhoto: React.FC<MenuPhotoProps> = ({
         ref={checkCached}
         src={src}
         alt={alt}
-        width={640}
-        height={480}
         referrerPolicy="no-referrer"
         loading="lazy"
+        decoding="async"
         onLoad={() => setLoadedSrc(src)}
         onError={() => setErroredSrc(src)}
-        className={`w-full h-full object-cover transition-opacity duration-200 ${
+        className={`w-full h-full object-cover object-center [image-rendering:-webkit-optimize-contrast] transition-opacity duration-200 ${
           isLoaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
