@@ -81,9 +81,11 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   }, [externalOpenCreate, openCreateModal, onConsumeExternalOpenCreate]);
 
   useEffect(() => {
-    if (!isModalOpen && !deletingItem) return;
+    if (!isModalOpen && !deletingItem) {
+      document.body.style.removeProperty('overflow');
+      return;
+    }
 
-    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -95,7 +97,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.removeProperty('overflow');
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [isModalOpen, deletingItem]);
@@ -187,9 +189,14 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
     <>
       {/* Add / Edit Menu Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px]">
-          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-lg overflow-hidden shadow-xl">
-            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#1C0A0A]/55 backdrop-blur-[2px] overflow-y-auto"
+        >
+          <div className="bg-white border border-[#EBDAD6] rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-xl my-auto">
+            <div className="px-6 py-4 bg-[#26090A] text-[#FBF8F6] flex items-center justify-between shrink-0">
               <div>
                 <h3 className="font-display text-lg font-semibold">
                   {editingItem ? 'Ubah Menu Masakini' : 'Tambah Menu Baru'}
@@ -208,7 +215,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                   Nama Menu <span className="text-[#9E2A2B]">*</span>
@@ -262,7 +269,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                     type="number"
                     required
                     min={500}
-                    step={500}
+                    step={1}
                     value={hargaJual}
                     onChange={(e) => setHargaJual(e.target.value)}
                     placeholder="25000"
@@ -277,7 +284,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                   <input
                     type="number"
                     min={0}
-                    step={500}
+                    step={1}
                     value={hpp}
                     onChange={(e) => setHpp(e.target.value)}
                     placeholder="11000"
