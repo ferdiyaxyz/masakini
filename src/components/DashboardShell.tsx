@@ -9,7 +9,7 @@ import React, {
   useTransition,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2, WifiOff } from 'lucide-react';
+import { BellRing, Loader2, WifiOff } from 'lucide-react';
 import { BrandWatermark } from '@/components/BrandMark';
 import { Sidebar } from '@/components/Sidebar';
 import { TopBar } from '@/components/TopBar';
@@ -88,7 +88,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     };
   }, [isNavigating]);
 
-  const pendingOrdersCount = orders.filter((o) => o.status !== 'Selesai').length;
+  const readyToServeOrders =
+    currentUser.role === 'kasir'
+      ? orders.filter((o) => o.status === 'Siap Saji')
+      : [];
+
+  const pendingOrdersCount = orders.filter((o) => o.status === 'Diproses').length;
 
   const activeDraftPortions = orderDraft.cartItems.reduce((sum, i) => sum + i.qty, 0);
   const draftOrdersBadge =
@@ -195,6 +200,39 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 </strong>{' '}
                 sistem masih memuat data dari server, mohon tunggu sebentar (bukan error).
               </span>
+            </div>
+          )}
+
+          {currentUser.role === 'kasir' && readyToServeOrders.length > 0 && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="relative z-10 bg-[#F0FDFA] text-[#134E4A] border-b border-[#0F766E]/30 px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-medium"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BellRing aria-hidden="true" className="w-4 h-4 shrink-0 text-[#0F766E]" />
+                <span className="truncate">
+                  <strong className="font-semibold text-[#0F766E]">
+                    {readyToServeOrders.length} pesanan Siap Saji dari Chef:
+                  </strong>{' '}
+                  {readyToServeOrders
+                    .slice(0, 3)
+                    .map((o) => `${o.kodePesanan} (${o.namaPelanggan})`)
+                    .join(' · ')}
+                  {readyToServeOrders.length > 3
+                    ? ` · +${readyToServeOrders.length - 3} lainnya`
+                    : ''}
+                </span>
+              </div>
+              {activeSection !== 'daftar-pesanan' && (
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('daftar-pesanan')}
+                  className="px-3 py-1 rounded-md bg-[#0F766E] hover:bg-[#115E59] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Lihat Data Pemesanan
+                </button>
+              )}
             </div>
           )}
 

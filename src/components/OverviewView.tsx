@@ -2,6 +2,7 @@
 
 import React from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   BookOpenCheck,
@@ -13,6 +14,7 @@ import {
 import { todayISO } from '../utils/date';
 import {
   IngredientExpense,
+  LOW_STOCK_THRESHOLD,
   MenuItem,
   NavSection,
   Order,
@@ -43,12 +45,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const todayRevenue = todayOrders.reduce((sum, o) => sum + o.totalHarga, 0);
   const todayHpp = todayOrders.reduce((sum, o) => sum + o.totalHpp, 0);
   const todayGrossProfit = todayRevenue - todayHpp;
-  const activeOrders = orders.filter((o) => o.status !== 'Selesai');
+  const activeOrders = orders.filter((o) => o.status === 'Diproses');
+  const lowStockMenus = menus
+    .filter((m) => m.stok <= LOW_STOCK_THRESHOLD)
+    .sort((a, b) => a.stok - b.stok);
   const todayExpenses = expenses
     .filter((e) => e.tanggal === today)
     .reduce((sum, e) => sum + e.biaya, 0);
 
-  const todayCompletedCount = todayOrders.filter((o) => o.status === 'Selesai').length;
+  const todayCompletedCount = todayOrders.filter((o) => o.status === 'Siap Saji').length;
   const todayPortions = todayOrders.reduce(
     (sum, o) => sum + o.items.reduce((itemSum, i) => itemSum + i.qty, 0),
     0
@@ -111,7 +116,39 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
 
         <div className="relative z-10 flex items-center gap-3 shrink-0">
-          {isBos ? (
+          {lowStockMenus.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-[#FFFBEB] border border-[#F59E0B]/40 text-[#78350F]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+            <div className="text-xs space-y-1">
+              <p className="font-semibold">
+                Peringatan Stok Menipis ({lowStockMenus.length} menu ≤ {LOW_STOCK_THRESHOLD} porsi)
+              </p>
+              <p className="text-[#92400E]">
+                {lowStockMenus
+                  .slice(0, 4)
+                  .map((m) => `${m.nama} (${m.stok === 0 ? 'Habis' : `sisa ${m.stok}`})`)
+                  .join(' · ')}
+                {lowStockMenus.length > 4 ? ` · +${lowStockMenus.length - 4} menu lainnya` : ''}
+              </p>
+            </div>
+          </div>
+          {isBos && (
+            <button
+              type="button"
+              onClick={() => onNavigate('kelola-menu')}
+              className="px-3 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-center"
+            >
+              Perbarui Stok
+            </button>
+          )}
+        </div>
+      )}
+
+      {isBos ? (
             <>
               <button
                 type="button"
@@ -149,6 +186,38 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </div>
 
+      {lowStockMenus.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-[#FFFBEB] border border-[#F59E0B]/40 text-[#78350F]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+            <div className="text-xs space-y-1">
+              <p className="font-semibold">
+                Peringatan Stok Menipis ({lowStockMenus.length} menu ≤ {LOW_STOCK_THRESHOLD} porsi)
+              </p>
+              <p className="text-[#92400E]">
+                {lowStockMenus
+                  .slice(0, 4)
+                  .map((m) => `${m.nama} (${m.stok === 0 ? 'Habis' : `sisa ${m.stok}`})`)
+                  .join(' · ')}
+                {lowStockMenus.length > 4 ? ` · +${lowStockMenus.length - 4} menu lainnya` : ''}
+              </p>
+            </div>
+          </div>
+          {isBos && (
+            <button
+              type="button"
+              onClick={() => onNavigate('kelola-menu')}
+              className="px-3 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-center"
+            >
+              Perbarui Stok
+            </button>
+          )}
+        </div>
+      )}
+
       {isBos ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="bg-white/95 border border-[#EBDAD6] rounded-xl p-5 shadow-xs">
@@ -178,7 +247,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {activeOrders.length}
             </p>
             <p className="text-xs text-[#664848] mt-2">
-              Menunggu, diproses, dan siap saji
+              Pesanan berstatus diproses di dapur
             </p>
           </div>
 
@@ -210,12 +279,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {activeOrders.length}
             </p>
             <p className="text-xs text-[#664848] mt-2">
-              Menunggu, diproses, dan siap saji
+              Pesanan yang sedang diproses dapur
             </p>
           </div>
 
           <div className="bg-white/95 border border-[#EBDAD6] rounded-xl p-5 shadow-xs">
-            <p className="text-xs font-medium text-[#664848]">Pesanan Selesai Hari Ini</p>
+            <p className="text-xs font-medium text-[#664848]">Pesanan Siap Saji Hari Ini</p>
             <p className="font-mono-num text-2xl font-semibold text-[#1C0A0A] mt-2">
               {todayCompletedCount}
             </p>
@@ -275,13 +344,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     <td className="py-3.5 px-4 text-xs font-medium">
                       <span
                         className={
-                          ord.status === 'Selesai'
-                            ? 'text-[#15803D]'
-                            : ord.status === 'Siap Saji'
-                              ? 'text-[#B81B18]'
-                              : ord.status === 'Diproses'
-                                ? 'text-[#B81B18]'
-                                : 'text-[#664848]'
+                          ord.status === 'Siap Saji' ? 'text-[#0F766E]' : 'text-[#B81B18]'
                         }
                       >
                         {ord.status}
@@ -309,7 +372,39 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 : 'Alur kerja kasir harian untuk pendataan hingga rekap setoran'}
             </p>
 
-            {isBos ? (
+            {lowStockMenus.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-[#FFFBEB] border border-[#F59E0B]/40 text-[#78350F]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+            <div className="text-xs space-y-1">
+              <p className="font-semibold">
+                Peringatan Stok Menipis ({lowStockMenus.length} menu ≤ {LOW_STOCK_THRESHOLD} porsi)
+              </p>
+              <p className="text-[#92400E]">
+                {lowStockMenus
+                  .slice(0, 4)
+                  .map((m) => `${m.nama} (${m.stok === 0 ? 'Habis' : `sisa ${m.stok}`})`)
+                  .join(' · ')}
+                {lowStockMenus.length > 4 ? ` · +${lowStockMenus.length - 4} menu lainnya` : ''}
+              </p>
+            </div>
+          </div>
+          {isBos && (
+            <button
+              type="button"
+              onClick={() => onNavigate('kelola-menu')}
+              className="px-3 py-1.5 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold cursor-pointer whitespace-nowrap self-start sm:self-center"
+            >
+              Perbarui Stok
+            </button>
+          )}
+        </div>
+      )}
+
+      {isBos ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"

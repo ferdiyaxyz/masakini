@@ -8,7 +8,7 @@ import type { Order, OrderStatus } from '@/types/masakini';
 
 type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
-const VALID_STATUSES: readonly OrderStatus[] = ['Menunggu', 'Diproses', 'Siap Saji', 'Selesai'];
+const VALID_STATUSES: readonly OrderStatus[] = ['Diproses', 'Siap Saji'];
 
 // Memperbarui kolom status saja agar Kasir tetap tidak dapat mengubah harga, item, atau menghapus pesanan.
 export async function updateOrderStatus(
@@ -16,7 +16,7 @@ export async function updateOrderStatus(
   status: OrderStatus
 ): Promise<ActionResult<Order>> {
   const profile = await getCurrentProfile();
-  if (!profile || (profile.role !== 'kasir' && profile.role !== 'bos')) {
+  if (!profile || (profile.role !== 'kasir' && profile.role !== 'chef' && profile.role !== 'bos')) {
     return { ok: false, error: 'Akses ditolak' };
   }
   if (!isUuid(orderId)) {
@@ -25,17 +25,29 @@ export async function updateOrderStatus(
   if (!VALID_STATUSES.includes(status)) {
     return { ok: false, error: 'Status pesanan tidak valid' };
   }
+  if (profile.role === 'chef' && status !== 'Siap Saji') {
+    return { ok: false, error: 'Chef hanya dapat mengubah pesanan menjadi Siap Saji' };
+  }
 
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from('orders')
-    .update({ status })
-    .eq('id', orderId)
-    .select(ORDER_SELECT)
-    .single<OrderRow>();
+  let query = admin.from('orders').update({ status }).eq('id', orderId);
+  if (profile.role === 'chef') {
+    query = query.eq('status', 'Diproses');
+  }
 
-  if (error || !data) {
-    return { ok: false, error: error?.message ?? 'Pesanan tidak ditemukan' };
+  const { data, error } = await query.select(ORDER_SELECT).maybeSingle<OrderRow>();
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  if (!data) {
+    return {
+      ok: false,
+      error:
+        profile.role === 'chef'
+          ? 'Pesanan tidak ditemukan atau tidak sedang berstatus Diproses'
+          : 'Pesanan tidak ditemukan',
+    };
   }
 
   revalidatePath('/daftar-pesanan');

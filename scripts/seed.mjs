@@ -26,31 +26,32 @@ const supabase = createClient(url, secretKey, {
 
 const USERS = [
   { username: 'kasir', password: 'kasir123', nama: 'Rizal Ilala', role: 'kasir', jabatan: 'Kasir' },
+  { username: 'chef', password: 'chef123', nama: 'Chef Masakini', role: 'chef', jabatan: 'Chef (Dapur)' },
   { username: 'bos', password: 'bos123', nama: 'Rizal Ilala', role: 'bos', jabatan: 'Bos (Pemilik UMKM)' },
 ];
 
 const MENUS = [
-  { kode: 'MKN-01', nama: 'Nasi Goreng Rempah Masakini', kategori: 'Makanan', harga_jual: 28000, hpp: 12500, deskripsi: 'Nasi goreng bumbu rempah pilihan dengan telur mata sapi dan acar segar.', tersedia: true, foto: '/images/menu/nasi_goreng_rempah_1794966098770.jpg' },
-  { kode: 'MKN-02', nama: 'Ayam Bakar Madu Parigi', kategori: 'Makanan', harga_jual: 34000, hpp: 16000, deskripsi: 'Ayam kampung panggang olesan madu hutan, sambal terasi, dan lalapan.', tersedia: true, foto: '/images/menu/ayam_bakar_madu_1794966099276.jpg' },
-  { kode: 'MKN-03', nama: 'Mie Nyemek Jawa Spesial', kategori: 'Makanan', harga_jual: 25000, hpp: 11000, deskripsi: 'Mie kuah kental gurih dengan suwiran ayam, sawi hijau, dan bawang goreng.', tersedia: true, foto: '/images/menu/mie_nyemek_jawa_1794966100023.jpg' },
-  { kode: 'MKN-04', nama: 'Soto Betawi Daging Santan', kategori: 'Makanan', harga_jual: 36000, hpp: 18500, deskripsi: 'Kuah santan rempah hangat dengan potongan daging sapi empuk dan emping.', tersedia: true, foto: '/images/menu/soto_betawi_daging_1794966100969.jpg' },
-  { kode: 'MKN-05', nama: 'Tahu Cabe Garam Renyah', kategori: 'Makanan', harga_jual: 16000, hpp: 6500, deskripsi: 'Potongan tahu sutra goreng renyah tumis bawang putih dan cabai rawit.', tersedia: true, foto: '/images/menu/tahu_cabe_garam_1794966098965.jpg' },
-  { kode: 'MKN-06', nama: 'Pisang Bakar Cokelat Keju', kategori: 'Makanan', harga_jual: 18000, hpp: 7500, deskripsi: 'Pisang kepok panggang mentega dengan taburan cokelat dan keju parut.', tersedia: false, foto: '/images/menu/pisang_bakar_keju_1794966101771.jpg' },
-  { kode: 'MNM-01', nama: 'Es Kopi Susu Gula Aren', kategori: 'Minuman', harga_jual: 18000, hpp: 7000, deskripsi: 'Espresso house blend dengan susu segar dan sirup gula aren murni.', tersedia: true, foto: '/images/menu/es_kopi_aren_1794966100917.jpg' },
-  { kode: 'MNM-02', nama: 'Wedang Jahe Serai Madu', kategori: 'Minuman', harga_jual: 15000, hpp: 5200, deskripsi: 'Minuman hangat jahe merah bakar, serai geprek, dan madu alami.', tersedia: true, foto: '/images/menu/wedang_jahe_madu_1794966102016.jpg' },
-  { kode: 'MNM-03', nama: 'Es Teh Tarik Kayu Manis', kategori: 'Minuman', harga_jual: 14000, hpp: 4800, deskripsi: 'Teh hitam seduh pekat berpadu susu evaporasi dan aroma kayu manis.', tersedia: true, foto: '/images/menu/es_teh_tarik_1794966101976.jpg' },
-  { kode: 'MNM-04', nama: 'Jus Jeruk Peras Murni', kategori: 'Minuman', harga_jual: 16000, hpp: 6500, deskripsi: 'Perasan jeruk manis segar tanpa pemanis buatan.', tersedia: true, foto: '/images/menu/jus_jeruk_murni_1794966103035.jpg' },
+  { kode: 'MKN-01', nama: 'Nasi Goreng Rempah Masakini', kategori: 'Makanan', harga_jual: 28000, hpp: 12500, stok: 25, deskripsi: 'Nasi goreng bumbu rempah pilihan dengan telur mata sapi dan acar segar.', tersedia: true, foto: '/images/menu/nasi_goreng_rempah_1794966098770.jpg' },
+  { kode: 'MKN-02', nama: 'Ayam Bakar Madu Parigi', kategori: 'Makanan', harga_jual: 34000, hpp: 16000, stok: 20, deskripsi: 'Ayam kampung panggang olesan madu hutan, sambal terasi, dan lalapan.', tersedia: true, foto: '/images/menu/ayam_bakar_madu_1794966099276.jpg' },
+  { kode: 'MKN-03', nama: 'Mie Nyemek Jawa Spesial', kategori: 'Makanan', harga_jual: 25000, hpp: 11000, stok: 18, deskripsi: 'Mie kuah kental gurih dengan suwiran ayam, sawi hijau, dan bawang goreng.', tersedia: true, foto: '/images/menu/mie_nyemek_jawa_1794966100023.jpg' },
+  { kode: 'MKN-04', nama: 'Soto Betawi Daging Santan', kategori: 'Makanan', harga_jual: 36000, hpp: 18500, stok: 15, deskripsi: 'Kuah santan rempah hangat dengan potongan daging sapi empuk dan emping.', tersedia: true, foto: '/images/menu/soto_betawi_daging_1794966100969.jpg' },
+  { kode: 'MKN-05', nama: 'Tahu Cabe Garam Renyah', kategori: 'Makanan', harga_jual: 16000, hpp: 6500, stok: 4, deskripsi: 'Potongan tahu sutra goreng renyah tumis bawang putih dan cabai rawit.', tersedia: true, foto: '/images/menu/tahu_cabe_garam_1794966098965.jpg' },
+  { kode: 'MKN-06', nama: 'Pisang Bakar Cokelat Keju', kategori: 'Makanan', harga_jual: 18000, hpp: 7500, stok: 0, deskripsi: 'Pisang kepok panggang mentega dengan taburan cokelat dan keju parut.', tersedia: false, foto: '/images/menu/pisang_bakar_keju_1794966101771.jpg' },
+  { kode: 'MNM-01', nama: 'Es Kopi Susu Gula Aren', kategori: 'Minuman', harga_jual: 18000, hpp: 7000, stok: 30, deskripsi: 'Espresso house blend dengan susu segar dan sirup gula aren murni.', tersedia: true, foto: '/images/menu/es_kopi_aren_1794966100917.jpg' },
+  { kode: 'MNM-02', nama: 'Wedang Jahe Serai Madu', kategori: 'Minuman', harga_jual: 15000, hpp: 5200, stok: 22, deskripsi: 'Minuman hangat jahe merah bakar, serai geprek, dan madu alami.', tersedia: true, foto: '/images/menu/wedang_jahe_madu_1794966102016.jpg' },
+  { kode: 'MNM-03', nama: 'Es Teh Tarik Kayu Manis', kategori: 'Minuman', harga_jual: 14000, hpp: 4800, stok: 28, deskripsi: 'Teh hitam seduh pekat berpadu susu evaporasi dan aroma kayu manis.', tersedia: true, foto: '/images/menu/es_teh_tarik_1794966101976.jpg' },
+  { kode: 'MNM-04', nama: 'Jus Jeruk Peras Murni', kategori: 'Minuman', harga_jual: 16000, hpp: 6500, stok: 3, deskripsi: 'Perasan jeruk manis segar tanpa pemanis buatan.', tersedia: true, foto: '/images/menu/jus_jeruk_murni_1794966103035.jpg' },
 ];
 
 // daysAgo relatif terhadap hari ini (zona waktu Asia/Jakarta)
 const ORDERS = [
-  { daysAgo: 0, waktu: '10:15', nama_pelanggan: 'Bpk. Darmawan', nomor_meja: 'Meja 02', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Nasi goreng tidak terlalu pedas', status: 'Selesai', dibuat_oleh: 'kasir', items: [['MKN-01', 2], ['MNM-01', 2]] },
+  { daysAgo: 0, waktu: '10:15', nama_pelanggan: 'Bpk. Darmawan', nomor_meja: 'Meja 02', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Nasi goreng tidak terlalu pedas', status: 'Siap Saji', dibuat_oleh: 'kasir', items: [['MKN-01', 2], ['MNM-01', 2]] },
   { daysAgo: 0, waktu: '11:40', nama_pelanggan: 'Ibu Nadia', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'Tunai', catatan: 'Sambal dipisah dalam wadah kecil', status: 'Siap Saji', dibuat_oleh: 'kasir', items: [['MKN-02', 3], ['MNM-03', 3]] },
   { daysAgo: 0, waktu: '12:18', nama_pelanggan: 'Mas Fajar & Tim', nomor_meja: 'Meja 05', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Mie nyemek kuah agak banyak', status: 'Diproses', dibuat_oleh: 'kasir', items: [['MKN-03', 2], ['MKN-05', 1], ['MNM-01', 3]] },
-  { daysAgo: 0, waktu: '12:35', nama_pelanggan: 'Kak Sinta', nomor_meja: 'Meja 01', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Es kopi kurangin es batu', status: 'Menunggu', dibuat_oleh: 'kasir', items: [['MKN-04', 1], ['MNM-01', 1]] },
-  { daysAgo: 1, waktu: '14:20', nama_pelanggan: 'Bu Ratna', nomor_meja: 'Meja 03', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: '-', status: 'Selesai', dibuat_oleh: 'bos', items: [['MKN-01', 3], ['MKN-02', 2], ['MNM-04', 2]] },
-  { daysAgo: 2, waktu: '18:05', nama_pelanggan: 'Arisan Ibu RT 03', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'Tunai', catatan: 'Kemasan dus rapi', status: 'Selesai', dibuat_oleh: 'kasir', items: [['MKN-02', 5], ['MKN-05', 4], ['MNM-02', 4]] },
-  { daysAgo: 5, waktu: '16:45', nama_pelanggan: 'Pak Surya', nomor_meja: 'Meja 04', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Jahe hangat jangan terlalu manis', status: 'Selesai', dibuat_oleh: 'bos', items: [['MKN-01', 2], ['MNM-02', 1]] },
+  { daysAgo: 0, waktu: '12:35', nama_pelanggan: 'Kak Sinta', nomor_meja: 'Meja 01', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Es kopi kurangin es batu', status: 'Diproses', dibuat_oleh: 'kasir', items: [['MKN-04', 1], ['MNM-01', 1]] },
+  { daysAgo: 1, waktu: '14:20', nama_pelanggan: 'Bu Ratna', nomor_meja: 'Meja 03', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: '-', status: 'Siap Saji', dibuat_oleh: 'bos', items: [['MKN-01', 3], ['MKN-02', 2], ['MNM-04', 2]] },
+  { daysAgo: 2, waktu: '18:05', nama_pelanggan: 'Arisan Ibu RT 03', nomor_meja: 'Takeaway', tipe: 'Takeaway', metode_pembayaran: 'Tunai', catatan: 'Kemasan dus rapi', status: 'Siap Saji', dibuat_oleh: 'kasir', items: [['MKN-02', 5], ['MKN-05', 4], ['MNM-02', 4]] },
+  { daysAgo: 5, waktu: '16:45', nama_pelanggan: 'Pak Surya', nomor_meja: 'Meja 04', tipe: 'Dine-in', metode_pembayaran: 'Tunai', catatan: 'Jahe hangat jangan terlalu manis', status: 'Siap Saji', dibuat_oleh: 'bos', items: [['MKN-01', 2], ['MNM-02', 1]] },
 ];
 
 const EXPENSES = [

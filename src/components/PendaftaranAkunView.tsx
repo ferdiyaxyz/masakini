@@ -52,10 +52,18 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
     }
   }, [externalFocusForm, onConsumeExternalFocusForm]);
 
+  const defaultJabatanForRole = (r: UserRole) =>
+    r === 'bos' ? 'Bos (Pemilik UMKM)' : r === 'chef' ? 'Chef (Dapur)' : 'Kasir';
+
   const handleRoleChange = (nextRole: UserRole) => {
     setRole(nextRole);
-    if (!jabatan.trim() || jabatan === 'Kasir' || jabatan === 'Bos (Pemilik UMKM)') {
-      setJabatan(nextRole === 'bos' ? 'Bos (Pemilik UMKM)' : 'Kasir');
+    if (
+      !jabatan.trim() ||
+      jabatan === 'Kasir' ||
+      jabatan === 'Chef (Dapur)' ||
+      jabatan === 'Bos (Pemilik UMKM)'
+    ) {
+      setJabatan(defaultJabatanForRole(nextRole));
     }
   };
 
@@ -84,7 +92,7 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
       username: cleanUsername,
       password,
       role,
-      jabatan: jabatan.trim() || (role === 'bos' ? 'Bos' : 'Kasir'),
+      jabatan: jabatan.trim() || defaultJabatanForRole(role),
     };
 
     setSubmitting(true);
@@ -102,8 +110,10 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
     setPassword('');
     setRole('kasir');
     setJabatan('Kasir');
+    const roleLabel =
+      input.role === 'bos' ? 'Bos' : input.role === 'chef' ? 'Chef' : 'Kasir';
     setFeedbackMsg(
-      `Akun ${input.role === 'bos' ? 'Bos' : 'Kasir'} atas nama "${input.nama}" berhasil didaftarkan`
+      `Akun ${roleLabel} atas nama "${input.nama}" berhasil didaftarkan`
     );
   };
 
@@ -125,7 +135,7 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
           Pendaftaran &amp; Daftar Akun
         </h2>
         <p className="text-xs text-[#664848] mt-1">
-          Daftarkan akun baru untuk Kasir atau Bos agar dapat masuk ke sistem Masakini.
+          Daftarkan akun baru untuk Kasir, Chef, atau Bos agar dapat masuk ke sistem Masakini.
         </p>
       </div>
 
@@ -248,8 +258,8 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
               <label className="block text-xs font-semibold text-[#1C0A0A] mb-1.5">
                 Peran Akses
               </label>
-              <div className="grid grid-cols-2 gap-2.5">
-                {(['kasir', 'bos'] as const).map((r) => (
+              <div className="grid grid-cols-3 gap-2">
+                {(['kasir', 'chef', 'bos'] as const).map((r) => (
                   <button
                     key={r}
                     type="button"
@@ -260,7 +270,7 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
                         : 'bg-[#FBF8F6] text-[#1C0A0A] border-[#DFC4BE] hover:border-[#B81B18]'
                     }`}
                   >
-                    {r === 'bos' ? 'Bos (Pemilik)' : 'Kasir'}
+                    {r === 'bos' ? 'Bos (Pemilik)' : r === 'chef' ? 'Chef' : 'Kasir'}
                   </button>
                 ))}
               </div>
@@ -344,7 +354,7 @@ export const PendaftaranAkunView: React.FC<PendaftaranAkunViewProps> = ({
                         {u.username}
                       </td>
                       <td className="py-3.5 px-4 font-medium text-[#1C0A0A]">
-                        {u.role === 'bos' ? 'Bos' : 'Kasir'}
+                        {u.role === 'bos' ? 'Bos' : u.role === 'chef' ? 'Chef' : 'Kasir'}
                       </td>
                       <td className="py-3.5 px-4 text-[#664848]">{u.jabatan}</td>
                       <td className="py-3.5 px-5 text-right">

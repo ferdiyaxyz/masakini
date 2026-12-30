@@ -4,6 +4,7 @@ import React from 'react';
 import {
   BarChart3,
   BookOpenCheck,
+  ChefHat,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -81,7 +82,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'pendaftaran-akun', label: 'Pendaftaran Akun', icon: UserPlus },
   ];
 
-  const navItems = user.role === 'bos' ? bosNav : kasirNav;
+  const chefNav: NavItemConfig[] = [
+    {
+      id: 'daftar-pesanan',
+      label: 'Pesanan Diproses',
+      icon: ChefHat,
+      badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+      badgeTone: 'primary',
+    },
+  ];
+
+  const navItems =
+    user.role === 'bos' ? bosNav : user.role === 'chef' ? chefNav : kasirNav;
 
   const sidebarContent = (
     <div className="h-full flex flex-col masakini-brand-surface text-white w-64 border-r border-white/10 select-none relative overflow-hidden">
@@ -115,7 +127,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <nav className="relative z-10 flex-1 px-3 py-5 space-y-1 overflow-y-auto" aria-label="Navigasi utama">
         <p className="px-3 pb-2 text-[11px] font-medium text-[#F5D5D3]/80">
-          {user.role === 'bos' ? 'Manajemen Bos' : 'Operasional Kasir'}
+          {user.role === 'bos'
+            ? 'Manajemen Bos'
+            : user.role === 'chef'
+              ? 'Operasional Dapur'
+              : 'Operasional Kasir'}
         </p>
 
         {navItems.map((item) => {

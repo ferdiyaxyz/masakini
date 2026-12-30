@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
+  AlertTriangle,
   Archive,
   ArrowLeft,
   Banknote,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { todayISO } from '../utils/date';
 import {
+  LOW_STOCK_THRESHOLD,
   MenuCategory,
   MenuItem,
   Order,
@@ -147,23 +149,24 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
     cartItems.length > 0 || Boolean(namaPelanggan.trim()) || Boolean(catatanUmum.trim());
 
   const handleClickMenuCard = (menu: MenuItem) => {
-    if (!menu.tersedia) return;
+    if (!menu.tersedia || menu.stok <= 0) return;
     const existing = cartItems.find((i) => i.menuId === menu.id);
     setActiveModalMenu(menu);
-    setModalQty(existing ? existing.qty : 1);
+    setModalQty(existing ? Math.min(existing.qty, menu.stok) : 1);
     setModalNote(existing?.catatanItem || '');
   };
 
   const handleConfirmModalItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeModalMenu) return;
+    const clampedQty = Math.max(1, Math.min(modalQty, activeModalMenu.stok));
 
     onUpdateDraft((prev) => {
       const existing = prev.cartItems.find((i) => i.menuId === activeModalMenu.id);
       const nextItems = existing
         ? prev.cartItems.map((i) =>
             i.menuId === activeModalMenu.id
-              ? { ...i, qty: modalQty, catatanItem: modalNote.trim() || undefined }
+              ? { ...i, qty: clampedQty, catatanItem: modalNote.trim() || undefined }
               : i
           )
         : [
@@ -175,7 +178,7 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
               kategori: activeModalMenu.kategori,
               hargaJual: activeModalMenu.hargaJual,
               hpp: activeModalMenu.hpp,
-              qty: modalQty,
+              qty: clampedQty,
               catatanItem: modalNote.trim() || undefined,
             },
           ];
@@ -186,9 +189,13 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
   };
 
   const updateCartQty = (menuId: string, delta: number) => {
+    const matched = menus.find((m) => m.id === menuId);
+    const maxStock = matched ? matched.stok : Infinity;
     onUpdateDraft((prev) => {
       const nextItems = prev.cartItems
-        .map((i) => (i.menuId === menuId ? { ...i, qty: i.qty + delta } : i))
+        .map((i) =>
+          i.menuId === menuId ? { ...i, qty: Math.min(maxStock, i.qty + delta) } : i
+        )
         .filter((i) => i.qty > 0);
       return { ...prev, cartItems: nextItems };
     });
@@ -265,7 +272,7 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
       items: cartItems,
       totalHarga,
       totalHpp,
-      status: 'Menunggu',
+      status: 'Diproses',
       dibuatOleh: user.nama,
     };
 
@@ -581,21 +588,23 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredMenus.map((menu) => {
                   const inCart = cartItems.find((i) => i.menuId === menu.id);
+                  const isUnavailable = !menu.tersedia || menu.stok <= 0;
+                  const isLowStock = !isUnavailable && menu.stok <= LOW_STOCK_THRESHOLD;
                   return (
                     <div
                       key={menu.id}
                       onClick={() => handleClickMenuCard(menu)}
                       role="button"
-                      aria-disabled={!menu.tersedia}
-                      tabIndex={menu.tersedia ? 0 : -1}
+                      aria-disabled={isUnavailable}
+                      tabIndex={isUnavailable ? -1 : 0}
                       onKeyDown={(e) => {
-                        if (menu.tersedia && (e.key === 'Enter' || e.key === ' ')) {
+                        if (!isUnavailable && (e.key === 'Enter' || e.key === ' ')) {
                           e.preventDefault();
                           handleClickMenuCard(menu);
                         }
                       }}
                       className={`group text-left rounded-xl border transition-colors flex flex-col justify-between overflow-hidden ${
-                        !menu.tersedia
+                        isUnavailable
                           ? 'bg-[#F5ECEA]/50 border-[#EBDAD6] opacity-60 cursor-not-allowed'
                           : inCart
                             ? 'bg-white border-[#B81B18] ring-1 ring-[#D5211E]/50 cursor-pointer'
@@ -617,13 +626,22 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
                             <span>
                               {menu.kode} · {menu.kategori}
                             </span>
-                            {!menu.tersedia ? (
+                            {isUnavailable ? (
                               <span className="text-[#9E2A2B] font-semibold">Habis</span>
                             ) : inCart ? (
                               <span className="font-mono-num font-semibold text-[#B81B18]">
                                 {inCart.qty}× dipesan
                               </span>
-                            ) : null}
+                            ) : isLowStock ? (
+                              <span className="inline-flex items-center gap-1 font-mono-num font-semibold text-[#B45309]">
+                                <AlertTriangle className="w-3 h-3 text-[#D97706]" />
+                                Sisa {menu.stok}
+                              </span>
+                            ) : (
+                              <span className="font-mono-num text-[11px] text-[#664848]">
+                                Stok {menu.stok}
+                              </span>
+                            )}
                           </div>
                           <h3 className="font-semibold text-[#1C0A0A] text-sm leading-snug">
                             {menu.nama}
@@ -658,8 +676,9 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
                             <button
                               type="button"
                               onClick={() => updateCartQty(menu.id, 1)}
+                              disabled={inCart.qty >= menu.stok}
                               aria-label={`Tambah ${menu.nama}`}
-                              className="w-8 h-8 rounded-md bg-[#B81B18] text-[#FBF8F6] hover:bg-[#26090A] flex items-center justify-center cursor-pointer"
+                              className="w-8 h-8 rounded-md bg-[#B81B18] text-[#FBF8F6] hover:bg-[#26090A] disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
                             >
                               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
                             </button>
@@ -1422,6 +1441,17 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
                   <p className="font-mono-num text-base font-semibold text-[#B81B18] mt-2">
                     {formatRupiah(activeModalMenu.hargaJual)}
                   </p>
+                  <p
+                    className={`text-xs font-medium mt-1 ${
+                      activeModalMenu.stok <= LOW_STOCK_THRESHOLD
+                        ? 'text-[#B45309]'
+                        : 'text-[#664848]'
+                    }`}
+                  >
+                    {activeModalMenu.stok <= LOW_STOCK_THRESHOLD
+                      ? `⚠ Stok menipis: tersisa ${activeModalMenu.stok} porsi`
+                      : `Stok tersedia: ${activeModalMenu.stok} porsi`}
+                  </p>
                 </div>
 
                 <div>
@@ -1457,9 +1487,10 @@ export const PendataanPemesananView: React.FC<PendataanPemesananViewProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() => setModalQty((q) => q + 1)}
+                      onClick={() => setModalQty((q) => Math.min(activeModalMenu.stok, q + 1))}
+                      disabled={modalQty >= activeModalMenu.stok}
                       aria-label="Tambah jumlah"
-                      className="w-9 h-9 rounded-lg bg-[#B81B18] text-[#FBF8F6] hover:bg-[#26090A] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-lg bg-[#B81B18] text-[#FBF8F6] hover:bg-[#26090A] disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
                     >
                       <Plus aria-hidden="true" className="w-4 h-4" />
                     </button>

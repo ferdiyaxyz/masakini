@@ -17,7 +17,7 @@ async function assertBos(): Promise<UserAccount | null> {
   return profile?.role === 'bos' ? profile : null;
 }
 
-/** Bos mendaftarkan akun Kasir/Bos baru (Supabase Auth + profiles). */
+/** Bos mendaftarkan akun Kasir/Chef/Bos baru (Supabase Auth + profiles). */
 export async function createAccount(input: NewAccountInput): Promise<ActionResult<UserAccount>> {
   if (!(await assertBos())) {
     return { ok: false, error: 'Hanya Bos yang dapat mendaftarkan akun' };
@@ -26,7 +26,8 @@ export async function createAccount(input: NewAccountInput): Promise<ActionResul
   const username = input.username?.trim().toLowerCase() ?? '';
   const nama = input.nama?.trim() ?? '';
   const role = input.role;
-  const jabatan = input.jabatan?.trim() || (role === 'bos' ? 'Bos' : 'Kasir');
+  const defaultJabatan = role === 'bos' ? 'Bos' : role === 'chef' ? 'Chef' : 'Kasir';
+  const jabatan = input.jabatan?.trim() || defaultJabatan;
 
   if (!nama || !username || !input.password) {
     return { ok: false, error: 'Lengkapi nama lengkap, username, dan password terlebih dahulu' };
@@ -40,7 +41,7 @@ export async function createAccount(input: NewAccountInput): Promise<ActionResul
   if (input.password.length < MIN_PASSWORD) {
     return { ok: false, error: `Password minimal ${MIN_PASSWORD} karakter` };
   }
-  if (role !== 'kasir' && role !== 'bos') {
+  if (role !== 'kasir' && role !== 'chef' && role !== 'bos') {
     return { ok: false, error: 'Peran akses tidak valid' };
   }
 

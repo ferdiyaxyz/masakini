@@ -33,10 +33,15 @@ export const getCurrentProfile = cache(async (): Promise<UserAccount | null> => 
 });
 
 /** Wajib login & memiliki profil; opsional batasi role tertentu. */
-export async function requireProfile(role?: UserRole): Promise<UserAccount> {
+export async function requireProfile(role?: UserRole | UserRole[]): Promise<UserAccount> {
   const profile = await getCurrentProfile();
   if (!profile) redirect('/logout?reason=no-profile');
-  if (role && profile.role !== role) redirect('/ringkasan');
+  if (role) {
+    const allowed = Array.isArray(role) ? role : [role];
+    if (!allowed.includes(profile.role)) {
+      redirect(profile.role === 'chef' ? '/daftar-pesanan' : '/ringkasan');
+    }
+  }
   return profile;
 }
 

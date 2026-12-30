@@ -35,11 +35,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   const sectionLabel =
     role === 'bos' && activeSection === 'daftar-pesanan'
       ? 'Kelola Data Pemesanan'
-      : role === 'kasir' && activeSection === 'laporan'
-        ? 'Rekap Kas Harian'
-        : SECTION_TITLES[activeSection];
+      : role === 'chef' && activeSection === 'daftar-pesanan'
+        ? 'Dapur Chef · Pesanan Diproses'
+        : role === 'kasir' && activeSection === 'laporan'
+          ? 'Rekap Kas Harian'
+          : SECTION_TITLES[activeSection];
 
   const getCtaLabel = (): string | null => {
+    if (role === 'chef') return null;
     if (role === 'bos') {
       if (activeSection === 'kelola-menu') return 'Tambah Menu';
       if (activeSection === 'pendaftaran-akun') return 'Daftarkan Akun';

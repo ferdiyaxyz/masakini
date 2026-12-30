@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { addDaysISO, monthRangeISO, todayISO } from '../utils/date';
+import { monthRangeISO, todayISO } from '../utils/date';
 import {
   ExpenseCategory,
   IngredientExpense,
@@ -39,7 +39,6 @@ interface LaporanViewProps {
   onDeleteExpense: (id: string) => void;
 }
 
-type PeriodPreset = 'hari-ini' | '7-hari' | 'bulan-ini' | 'kustom';
 type ReportTab = 'penjualan' | 'pengeluaran';
 
 export const LaporanView: React.FC<LaporanViewProps> = ({
@@ -59,10 +58,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
   // Bos period & report controls
   const [activeTab, setActiveTab] = useState<ReportTab>('penjualan');
-  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('bulan-ini');
   const [startDate, setStartDate] = useState(currentMonth.from);
   const [endDate, setEndDate] = useState(today);
-  const [categoryFilter, setCategoryFilter] = useState<'Semua' | MenuCategory>('Semua');
+  const categoryFilter: 'Semua' | MenuCategory = 'Semua';
   const [menuSort, setMenuSort] = useState<'terlaris' | 'kurang-laku'>('terlaris');
 
   // Expense form state (Bos)
@@ -82,17 +80,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
     if (!isBos) {
       return { from: shiftDate, to: shiftDate };
     }
-    if (periodPreset === 'hari-ini') {
-      return { from: today, to: today };
-    }
-    if (periodPreset === '7-hari') {
-      return { from: addDaysISO(today, -6), to: today };
-    }
-    if (periodPreset === 'bulan-ini') {
-      return monthRangeISO(today);
-    }
     return { from: startDate, to: endDate };
-  }, [isBos, shiftDate, periodPreset, startDate, endDate, today]);
+  }, [isBos, shiftDate, startDate, endDate]);
 
   // Filter orders by period
   const filteredOrders = useMemo(() => {
@@ -354,9 +343,9 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
           </div>
 
           <div className="bg-white border border-[#EBDAD6] rounded-xl p-5">
-            <p className="text-xs font-medium text-[#664848]">Pesanan Selesai Shift</p>
+            <p className="text-xs font-medium text-[#664848]">Pesanan Siap Saji Shift</p>
             <p className="font-mono-num text-2xl font-semibold text-[#1C0A0A] mt-2">
-              {filteredOrders.filter((o) => o.status === 'Selesai').length}
+              {filteredOrders.filter((o) => o.status === 'Siap Saji').length}
             </p>
             <p className="text-xs text-[#664848] mt-2 tabular-nums">
               Dari {summaryStats.jumlahPesanan} pesanan pada tanggal ini
@@ -496,49 +485,23 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center p-1 bg-[#F5ECEA] border border-[#EBDAD6] rounded-lg">
-            {(
-              [
-                { id: 'hari-ini', label: 'Hari Ini' },
-                { id: '7-hari', label: '7 Hari' },
-                { id: 'bulan-ini', label: 'Bulan Ini' },
-                { id: 'kustom', label: 'Pilih Tanggal' },
-              ] as const
-            ).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setPeriodPreset(p.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                  periodPreset === p.id
-                    ? 'bg-[#B81B18] text-[#FBF8F6]'
-                    : 'text-[#664848] hover:text-[#1C0A0A]'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              aria-label="Dari tanggal"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="min-h-10 px-3 py-1.5 rounded-lg bg-white border border-[#DFC4BE] font-mono-num text-xs text-[#1C0A0A] focus:border-[#B81B18]"
+            />
+            <span className="text-xs text-[#664848]">s/d</span>
+            <input
+              type="date"
+              aria-label="Sampai tanggal"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="min-h-10 px-3 py-1.5 rounded-lg bg-white border border-[#DFC4BE] font-mono-num text-xs text-[#1C0A0A] focus:border-[#B81B18]"
+            />
           </div>
-
-          {periodPreset === 'kustom' && (
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                aria-label="Dari tanggal"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg bg-white border border-[#DFC4BE] font-mono-num text-xs text-[#1C0A0A]"
-              />
-              <span className="text-xs text-[#664848]">s/d</span>
-              <input
-                type="date"
-                aria-label="Sampai tanggal"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg bg-white border border-[#DFC4BE] font-mono-num text-xs text-[#1C0A0A]"
-              />
-            </div>
-          )}
 
           <button
             type="button"
@@ -660,23 +623,6 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
         {activeTab === 'penjualan' && (
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center p-1 bg-[#F5ECEA] border border-[#EBDAD6] rounded-lg">
-              {(['Semua', 'Makanan', 'Minuman'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    categoryFilter === cat
-                      ? 'bg-white text-[#1C0A0A]'
-                      : 'text-[#664848] hover:text-[#1C0A0A]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
             <button
               type="button"
               onClick={() =>
@@ -747,8 +693,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setPeriodPreset('bulan-ini');
-                  setCategoryFilter('Semua');
+                  setStartDate(currentMonth.from);
+                  setEndDate(today);
                 }}
                 className="px-4 py-2 rounded-lg bg-[#B81B18] text-[#FBF8F6] text-xs font-semibold cursor-pointer"
               >

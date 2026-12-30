@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  AlertTriangle,
   CheckCircle2,
   Edit3,
   ImagePlus,
@@ -13,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { MenuCategory, MenuItem } from '../types/masakini';
+import { LOW_STOCK_THRESHOLD, MenuCategory, MenuItem } from '../types/masakini';
 import { formatRupiah, generateMenuCode } from '../utils/formatters';
 import { MenuPhoto } from './MenuPhoto';
 
@@ -53,6 +54,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   const [kategori, setKategori] = useState<MenuCategory>('Makanan');
   const [hargaJual, setHargaJual] = useState('');
   const [hpp, setHpp] = useState('');
+  const [stok, setStok] = useState('20');
   const [deskripsi, setDeskripsi] = useState('');
   const [tersedia, setTersedia] = useState(true);
   const [foto, setFoto] = useState('');
@@ -67,6 +69,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
     setKategori('Makanan');
     setHargaJual('');
     setHpp('');
+    setStok('20');
     setDeskripsi('');
     setTersedia(true);
     setFoto('');
@@ -118,6 +121,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
     setKategori(item.kategori);
     setHargaJual(String(item.hargaJual));
     setHpp(String(item.hpp));
+    setStok(String(item.stok ?? 0));
     setDeskripsi(item.deskripsi);
     setTersedia(item.tersedia);
     setFoto(item.foto || '');
@@ -179,7 +183,10 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
     e.preventDefault();
     const numericPrice = Math.max(0, Number(hargaJual) || 0);
     const numericHpp = Math.max(0, Number(hpp) || 0);
+    const numericStok = Math.max(0, Math.floor(Number(stok) || 0));
     if (!nama.trim() || numericPrice <= 0) return;
+
+    const effectiveTersedia = numericStok === 0 ? false : tersedia;
 
     setIsModalOpen(false);
 
@@ -189,8 +196,9 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         kategori,
         hargaJual: numericPrice,
         hpp: numericHpp,
+        stok: numericStok,
         deskripsi: deskripsi.trim() || 'Sajian pilihan khas Masakini.',
-        tersedia,
+        tersedia: effectiveTersedia,
         foto: foto.trim() || undefined,
       });
       if (ok !== false) {
@@ -205,8 +213,9 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         kategori,
         hargaJual: numericPrice,
         hpp: numericHpp,
+        stok: numericStok,
         deskripsi: deskripsi.trim() || 'Sajian pilihan khas Masakini.',
-        tersedia,
+        tersedia: effectiveTersedia,
         foto: foto.trim() || undefined,
       };
       const ok = await onAddMenu(newItem);
@@ -227,6 +236,10 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
   const previewSell = Number(hargaJual) || 0;
   const previewHpp = Number(hpp) || 0;
   const previewMargin = previewSell - previewHpp;
+  const lowStockMenus = useMemo(
+    () => menus.filter((m) => m.stok <= LOW_STOCK_THRESHOLD).sort((a, b) => a.stok - b.stok),
+    [menus]
+  );
 
   const modalContent = (
     <>
@@ -303,7 +316,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
                     Harga Jual (Rp) <span className="text-[#9E2A2B]">*</span>
@@ -334,7 +347,34 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                     className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1C0A0A] mb-1">
+                    Stok (Porsi) <span className="text-[#9E2A2B]">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    step={1}
+                    value={stok}
+                    onChange={(e) => setStok(e.target.value)}
+                    placeholder="20"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#FBF8F6] border border-[#DFC4BE] font-mono-num text-sm text-[#1C0A0A] focus:outline-none focus:border-[#B81B18]"
+                  />
+                </div>
               </div>
+
+              {Number(stok) <= LOW_STOCK_THRESHOLD && (
+                <div className="px-3.5 py-2 rounded-lg bg-[#FFFBEB] border border-[#F59E0B]/40 flex items-center gap-2 text-xs text-[#92400E]">
+                  <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
+                  <span>
+                    {Number(stok) <= 0
+                      ? 'Stok 0 akan menandai menu ini sebagai Habis / tidak dapat dipesan.'
+                      : `Stok ≤ ${LOW_STOCK_THRESHOLD} porsi akan memunculkan peringatan stok menipis.`}
+                  </span>
+                </div>
+              )}
 
               {previewSell > 0 && (
                 <div className="px-4 py-2.5 rounded-lg bg-[#FDECEB] border border-[#F5D5D3]/60 flex items-center justify-between text-xs">
@@ -550,6 +590,28 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
         </div>
       )}
 
+      {lowStockMenus.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-[#FFFBEB] border border-[#F59E0B]/40 text-[#78350F]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+            <div className="text-xs space-y-1">
+              <p className="font-semibold">
+                Peringatan Stok Produk Menipis ({lowStockMenus.length} menu ≤ {LOW_STOCK_THRESHOLD}{' '}
+                porsi)
+              </p>
+              <p className="text-[#92400E] leading-relaxed">
+                {lowStockMenus
+                  .map((m) => `${m.nama} (${m.stok === 0 ? 'Habis' : `sisa ${m.stok}`})`)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Menu Table */}
       <div className="bg-white border border-[#EBDAD6] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -562,6 +624,7 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                 <th className="py-3.5 px-4 text-right">Harga Jual</th>
                 <th className="py-3.5 px-4 text-right">HPP (Modal)</th>
                 <th className="py-3.5 px-4 text-right">Selisih Margin</th>
+                <th className="py-3.5 px-4 text-center">Stok</th>
                 <th className="py-3.5 px-4">Ketersediaan</th>
                 <th className="py-3.5 px-5 text-right">Aksi</th>
               </tr>
@@ -610,6 +673,22 @@ export const KelolaMenuView: React.FC<KelolaMenuViewProps> = ({
                       <span className="text-xs text-[#B81B18] ml-1.5">
                         ({marginPct}%)
                       </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                      {item.stok <= 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FDF2F2] border border-[#9E2A2B]/30 font-mono-num text-[11px] font-semibold text-[#9E2A2B]">
+                          0 · Habis
+                        </span>
+                      ) : item.stok <= LOW_STOCK_THRESHOLD ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] border border-[#F59E0B]/40 font-mono-num text-[11px] font-semibold text-[#B45309]">
+                          <AlertTriangle className="w-3 h-3 text-[#D97706]" />
+                          {item.stok} · Menipis
+                        </span>
+                      ) : (
+                        <span className="font-mono-num text-xs font-semibold text-[#1C0A0A]">
+                          {item.stok} porsi
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <button

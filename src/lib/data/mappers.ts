@@ -31,6 +31,7 @@ export interface MenuRow {
   kategori: MenuCategory;
   harga_jual: number;
   hpp: number;
+  stok: number;
   deskripsi: string;
   tersedia: boolean;
   foto: string | null;
@@ -106,6 +107,7 @@ export function mapMenu(row: MenuRow): MenuItem {
     kategori: row.kategori,
     hargaJual: row.harga_jual,
     hpp: row.hpp,
+    stok: row.stok ?? 0,
     deskripsi: row.deskripsi,
     tersedia: row.tersedia,
     foto: row.foto ?? undefined,
@@ -168,6 +170,7 @@ export function menuToRow(menu: Partial<MenuItem>): Partial<MenuRow> {
   if (menu.kategori !== undefined) row.kategori = menu.kategori;
   if (menu.hargaJual !== undefined) row.harga_jual = menu.hargaJual;
   if (menu.hpp !== undefined) row.hpp = menu.hpp;
+  if (menu.stok !== undefined) row.stok = menu.stok;
   if (menu.deskripsi !== undefined) row.deskripsi = menu.deskripsi;
   if (menu.tersedia !== undefined) row.tersedia = menu.tersedia;
   if ('foto' in menu) row.foto = menu.foto ?? null;

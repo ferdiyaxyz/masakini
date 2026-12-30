@@ -9,7 +9,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, BellRing, CheckCircle2, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { MENU_PHOTO_BUCKET } from '@/lib/supabase/config';
 import { createAccount, deleteAccount } from '@/lib/actions/accounts';
@@ -62,6 +62,8 @@ interface MasakiniContextValue {
   isOffline: boolean;
   isCatalogLoading: boolean;
   refreshCatalog: () => Promise<void>;
+  readyNotifications: { id: string; kodePesanan: string; namaPelanggan: string; nomorMeja: string }[];
+  dismissReadyNotification: (id: string) => void;
 
   // Draft pesanan sementara (otomatis & simpan parkir)
   orderDraft: OrderDraft;
@@ -166,6 +168,12 @@ export function MasakiniProvider({
   const [orders, setOrders] = useState(initialOrders);
   const [expenses, setExpenses] = useState(initialExpenses);
   const [errorMsg, setErrorMsg] = useState('');
+  const [readyNotifications, setReadyNotifications] = useState<
+    { id: string; kodePesanan: string; namaPelanggan: string; nomorMeja: string }[]
+  >([]);
+  const prevOrderStatusRef = useRef<Map<string, Order['status']>>(
+    new Map(initialOrders.map((o) => [o.id, o.status]))
+  );
 
   // State indikator proses jaringan & deteksi koneksi lambat (lag)
   const [syncTasks, setSyncTasks] = useState<{ id: number; label: string }[]>([]);
@@ -392,6 +400,43 @@ export function MasakiniProvider({
     if (!error && data) setMenus((data as MenuRow[]).map(mapMenu));
   }, [supabase]);
 
+  const dismissReadyNotification = useCallback((id: string) => {
+    setReadyNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  // Deteksi pesanan yang baru berubah menjadi 'Siap Saji' (dari Chef) untuk ditampilkan ke Kasir
+  useEffect(() => {
+    const prevMap = prevOrderStatusRef.current;
+    const newlyReady: { id: string; kodePesanan: string; namaPelanggan: string; nomorMeja: string }[] = [];
+
+    for (const ord of orders) {
+      const prevStatus = prevMap.get(ord.id);
+      if (
+        currentUser.role === 'kasir' &&
+        ord.status === 'Siap Saji' &&
+        prevStatus !== undefined &&
+        prevStatus !== 'Siap Saji'
+      ) {
+        newlyReady.push({
+          id: ord.id,
+          kodePesanan: ord.kodePesanan,
+          namaPelanggan: ord.namaPelanggan,
+          nomorMeja: ord.nomorMeja,
+        });
+      }
+    }
+
+    prevOrderStatusRef.current = new Map(orders.map((o) => [o.id, o.status]));
+
+    if (newlyReady.length > 0) {
+      setReadyNotifications((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const fresh = newlyReady.filter((n) => !existingIds.has(n.id));
+        return fresh.length > 0 ? [...fresh, ...prev] : prev;
+      });
+    }
+  }, [orders, currentUser.role]);
+
   const refetchOrders = useCallback(async () => {
     const { data, error } = await supabase
       .from('orders')
@@ -436,8 +481,18 @@ export function MasakiniProvider({
     [supabase]
   );
 
-  // Langganan realtime antar perangkat Kasir dan Bos
+  // Langganan realtime antar perangkat (Kasir, Chef, dan Bos)
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  const notifyOrdersChanged = useCallback(() => {
+    void channelRef.current?.send({
+      type: 'broadcast',
+      event: 'orders-updated',
+      payload: { ts: Date.now() },
+    });
+  }, []);
+
   useEffect(() => {
     const debounce = (key: string, fn: () => void) => {
       clearTimeout(timers.current[key]);
@@ -454,7 +509,8 @@ export function MasakiniProvider({
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'menus' }, () =>
         debounce('menus', refetchMenus)
-      );
+      )
+      .on('broadcast', { event: 'orders-updated' }, () => debounce('orders', refetchOrders));
 
     if (isBos) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () =>
@@ -462,13 +518,41 @@ export function MasakiniProvider({
       );
     }
 
-    channel.subscribe();
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        void refetchOrders();
+      }
+    });
+    channelRef.current = channel;
     const pending = timers.current;
     return () => {
+      channelRef.current = null;
       Object.values(pending).forEach(clearTimeout);
       supabase.removeChannel(channel);
     };
   }, [supabase, isBos, refetchOrders, refetchMenus, refetchExpenses]);
+
+  // Sinkronisasi otomatis di latar belakang (polling ringan + focus/visibility)
+  // agar Chef & Kasir langsung melihat perubahan status tanpa perlu refresh manual.
+  useEffect(() => {
+    if (isOffline) return;
+
+    const syncNow = () => {
+      if (document.visibilityState === 'visible') {
+        void refetchOrders();
+      }
+    };
+
+    const interval = setInterval(syncNow, 3000);
+    window.addEventListener('focus', syncNow);
+    document.addEventListener('visibilitychange', syncNow);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', syncNow);
+      document.removeEventListener('visibilitychange', syncNow);
+    };
+  }, [isOffline, refetchOrders]);
 
   const uploadPhotoIfNeeded = useCallback(
     async (foto: string | undefined): Promise<string | undefined> => {
@@ -585,11 +669,13 @@ export function MasakiniProvider({
         if (saved) {
           setOrders((prev) => [saved, ...prev.filter((o) => o.id !== saved.id)]);
           setOrderDraft(EMPTY_ORDER_DRAFT);
+          refetchMenus();
+          notifyOrdersChanged();
         }
         return saved;
       });
     },
-    [supabase, fetchOrder, reportError, runWithSync]
+    [supabase, fetchOrder, refetchMenus, notifyOrdersChanged, reportError, runWithSync]
   );
 
   const updateOrder = useCallback(
@@ -602,6 +688,7 @@ export function MasakiniProvider({
             const result = await updateOrderStatus(id, updated.status);
             if (!result.ok) throw new Error(result.error);
             setOrders((prev) => prev.map((o) => (o.id === id ? result.data : o)));
+            notifyOrdersChanged();
             return;
           }
 
@@ -619,13 +706,14 @@ export function MasakiniProvider({
           }
           const fresh = await fetchOrder(id);
           if (fresh) setOrders((prev) => prev.map((o) => (o.id === id ? fresh : o)));
+          notifyOrdersChanged();
         } catch (err) {
           reportError('Gagal memperbarui pesanan', err);
           refetchOrders();
         }
       });
     },
-    [supabase, fetchOrder, reportError, refetchOrders, runWithSync]
+    [supabase, fetchOrder, notifyOrdersChanged, reportError, refetchOrders, runWithSync]
   );
 
   const deleteOrder = useCallback(
@@ -636,10 +724,12 @@ export function MasakiniProvider({
         if (error) {
           reportError('Gagal menghapus pesanan', error);
           refetchOrders();
+        } else {
+          notifyOrdersChanged();
         }
       });
     },
-    [supabase, reportError, refetchOrders, runWithSync]
+    [supabase, notifyOrdersChanged, reportError, refetchOrders, runWithSync]
   );
 
   const addExpense = useCallback(
@@ -718,6 +808,8 @@ export function MasakiniProvider({
     isOffline,
     isCatalogLoading,
     refreshCatalog,
+    readyNotifications,
+    dismissReadyNotification,
     orderDraft,
     parkedDrafts,
     updateOrderDraft,
@@ -744,6 +836,48 @@ export function MasakiniProvider({
   return (
     <MasakiniContext.Provider value={value}>
       {children}
+      {currentUser.role === 'kasir' && readyNotifications.length > 0 && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="fixed bottom-4 right-4 z-[60] max-w-sm w-[calc(100vw-2rem)] space-y-2"
+        >
+          {readyNotifications.map((notif) => (
+            <div
+              key={notif.id}
+              className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-[#0F766E] text-white border border-[#99F6E4]/40 shadow-xl"
+            >
+              <BellRing aria-hidden="true" className="w-5 h-5 shrink-0 text-[#99F6E4] mt-0.5" />
+              <div className="flex-1 min-w-0 text-xs">
+                <p className="font-semibold text-white">
+                  Pesanan Siap Saji dari Dapur!
+                </p>
+                <p className="text-[#CCFBF1] mt-0.5">
+                  <strong className="font-mono-num text-white">{notif.kodePesanan}</strong> ·{' '}
+                  {notif.namaPelanggan}
+                  {notif.nomorMeja && notif.nomorMeja !== '-' ? ` (${notif.nomorMeja})` : ''}
+                </p>
+                <a
+                  href="/daftar-pesanan"
+                  onClick={() => dismissReadyNotification(notif.id)}
+                  className="inline-flex items-center gap-1 mt-2 px-2.5 py-1 rounded-md bg-white text-[#0F766E] font-semibold hover:bg-[#F0FDFA] transition-colors"
+                >
+                  <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
+                  <span>Lihat di Data Pemesanan</span>
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissReadyNotification(notif.id)}
+                aria-label="Tutup notifikasi pesanan siap saji"
+                className="text-[#CCFBF1] hover:text-white cursor-pointer"
+              >
+                <X aria-hidden="true" className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       {errorMsg && (
         <div
           role="alert"

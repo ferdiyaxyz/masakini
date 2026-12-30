@@ -13,7 +13,7 @@ export default async function LoginPage({
   const configured = isSupabaseConfigured();
   if (configured) {
     const profile = await getCurrentProfile();
-    if (profile) redirect('/ringkasan');
+    if (profile) redirect(profile.role === 'chef' ? '/daftar-pesanan' : '/ringkasan');
   }
 
   const { error } = await searchParams;

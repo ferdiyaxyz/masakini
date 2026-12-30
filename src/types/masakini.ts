@@ -1,4 +1,4 @@
-export type UserRole = 'kasir' | 'bos';
+export type UserRole = 'kasir' | 'chef' | 'bos';
 
 export interface UserAccount {
   id: string;
@@ -19,6 +19,8 @@ export interface NewAccountInput {
 
 export type MenuCategory = 'Makanan' | 'Minuman';
 
+export const LOW_STOCK_THRESHOLD = 5;
+
 export interface MenuItem {
   id: string;
   kode: string;
@@ -26,12 +28,13 @@ export interface MenuItem {
   kategori: MenuCategory;
   hargaJual: number;
   hpp: number;
+  stok: number;
   deskripsi: string;
   tersedia: boolean;
   foto?: string;
 }
 
-export type OrderStatus = 'Menunggu' | 'Diproses' | 'Siap Saji' | 'Selesai';
+export type OrderStatus = 'Diproses' | 'Siap Saji';
 
 export type OrderType = 'Dine-in' | 'Takeaway';
 

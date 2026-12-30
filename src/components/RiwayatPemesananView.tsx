@@ -10,14 +10,14 @@ interface RiwayatPemesananViewProps {
 }
 
 export const RiwayatPemesananView: React.FC<RiwayatPemesananViewProps> = ({ orders }) => {
-  const [filterScope, setFilterScope] = useState<'selesai' | 'semua'>('selesai');
+  const [filterScope, setFilterScope] = useState<'siap-saji' | 'semua'>('siap-saji');
   const [dateFilter, setDateFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((ord) => {
-      if (filterScope === 'selesai' && ord.status !== 'Selesai') return false;
+      if (filterScope === 'siap-saji' && ord.status !== 'Siap Saji') return false;
       if (dateFilter && ord.tanggal !== dateFilter) return false;
       const q = searchQuery.toLowerCase();
       if (!q) return true;
@@ -54,14 +54,14 @@ export const RiwayatPemesananView: React.FC<RiwayatPemesananViewProps> = ({ orde
           <div className="flex items-center p-1 bg-[#F5ECEA] border border-[#EBDAD6] rounded-lg">
             <button
               type="button"
-              onClick={() => setFilterScope('selesai')}
+              onClick={() => setFilterScope('siap-saji')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                filterScope === 'selesai'
+                filterScope === 'siap-saji'
                   ? 'bg-[#B81B18] text-[#FBF8F6]'
                   : 'text-[#664848] hover:text-[#1C0A0A]'
               }`}
             >
-              Pesanan Selesai
+              Pesanan Siap Saji
             </button>
             <button
               type="button"
@@ -179,8 +179,8 @@ export const RiwayatPemesananView: React.FC<RiwayatPemesananViewProps> = ({ orde
                     <td className="py-3.5 px-4 text-xs whitespace-nowrap">
                       <span
                         className={
-                          ord.status === 'Selesai'
-                            ? 'text-[#15803D] font-semibold'
+                          ord.status === 'Siap Saji'
+                            ? 'text-[#0F766E] font-semibold'
                             : 'text-[#B81B18] font-semibold'
                         }
                       >
